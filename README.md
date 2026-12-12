@@ -4,6 +4,8 @@ A Gothic action platformer for Windows and the web. Iria carries a bell through 
 
 ## Play
 
+[Play Mournwick online](https://tandemtales.github.io/mournwick/) in a desktop browser with a keyboard or controller.
+
 Download the [Windows and web builds](https://github.com/TandemTales/mournwick/releases/latest) or play from a clone. The [web edition](web/README.md) includes the ready-to-serve [site](web/site). Run `node web/tools/serve.mjs` with Node.js 20 or newer and open [Mournwick in your browser](http://127.0.0.1:8811/). Browser and Windows saves are separate.
 
 Open **Mournwick.exe** in the extracted Windows package, or the latest numbered executable in **build**. The game runs offline from a single Windows x64 executable. Keep one version open at a time. The versions share a campaign file. See [Start here](build/Start%20here.txt) for a short guide.

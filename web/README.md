@@ -2,6 +2,12 @@
 
 This is the web edition of Mournwick 011. It contains the same 32 stages, two endings, 18 original tracks, 195 walkthroughs, Practice, and The Vigil. The Godot project and browser packaging tools are self-contained here. The Windows project and its saves are independent.
 
+## Play online
+
+[Play on GitHub Pages](https://tandemtales.github.io/mournwick/). Every push to `main` rebuilds this edition from `web/game` and `web/shell` with Godot 4.7.2. The [deployment workflow](https://github.com/TandemTales/mournwick/actions/workflows/pages.yml) verifies the packs and publishes the freshly generated site. You can also run it manually on `main` from the Actions tab.
+
+Edit the web project for changes that should appear online. The Windows project in the repository root is independent. The checked-in `web/site` folder serves local play and can be refreshed using the release command below.
+
 ## Play on this PC
 
 Double-click [Play.cmd](Play.cmd) and leave its server running. Open [Mournwick](http://127.0.0.1:8811/) in a current desktop browser with WebGL 2 and hardware acceleration. The launcher uses Node.js 20 or newer. The game needs no account and makes no external requests. A keypress or click enables game audio in browsers that restrict autoplay. Use **Quit** on the title screen to finish the session and **Play again** to reload.

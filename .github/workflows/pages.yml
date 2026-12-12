@@ -1,0 +1,88 @@
+name: Deploy Mournwick to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            web/game
+            web/shell
+            web/tools
+
+      - name: Cache the editor and single-threaded web template
+        id: godot
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/mournwick-tools/godot
+            ~/.local/share/godot/export_templates/4.7.2.stable/web_nothreads_release.zip
+          key: godot-4.7.2-linux-x86_64-web-nothreads-v1
+
+      - name: Install verified Godot 4.7.2 tools
+        if: steps.godot.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          base=https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable
+          curl --fail --location --retry 4 --silent --show-error "${base}_linux.x86_64.zip" -o editor.zip
+          curl --fail --location --retry 4 --silent --show-error "${base}_export_templates.tpz" -o templates.tpz
+          sha256sum --check <<'SUMS'
+          cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  editor.zip
+          f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  templates.tpz
+          SUMS
+          dest="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$HOME/mournwick-tools" "$dest"
+          unzip -p editor.zip 'Godot_v4.7.2-stable_linux.x86_64' > "$HOME/mournwick-tools/godot"
+          chmod +x "$HOME/mournwick-tools/godot"
+          unzip -j templates.tpz 'templates/web_nothreads_release.zip' -d "$dest"
+
+      - name: Import, export and verify the browser game
+        working-directory: web
+        run: |
+          set -euo pipefail
+          godot="$HOME/mournwick-tools/godot"
+          mkdir -p qa/raw
+          "$godot" --headless --path game --import --quit 2>&1 | tee qa/import.log
+          "$godot" --headless --path game --export-release Web ../qa/raw/index.html 2>&1 | tee qa/export.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:' qa/import.log qa/export.log; then
+            exit 1
+          fi
+          node tools/pack.mjs
+          test -s qa/preview/index.html
+
+      - name: Upload only the packaged site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: web/qa/preview
+
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
