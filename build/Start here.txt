@@ -1,0 +1,72 @@
+MOURNWICK
+
+Open Mournwick.exe. If you have numbered builds, use the latest one.
+Each Windows x64 build contains the whole game. No installation is needed.
+Close older versions before switching builds. They share a local save.
+
+Stuck on a jump or a guardian? Choose Walkthroughs in the pause menu.
+Press Enter or A while watching to try the section yourself. R or View
+retries from your chosen point. Esc or Pause takes you back to the game
+exactly where you left it. Watching and trying never change your save.
+
+To test a particular area, press F2 at the title or View on a gamepad.
+Practice lets you pick any route or guardian. It never writes to your save.
+Change the practice difficulty with Left and Right. On the route page
+press F3 or Y to start at its shrine, or in a guardian's second phase.
+Use Choose practice stage from the pause menu to return to the map.
+
+You can also press F4 or X on any stage in Practice for walkthroughs.
+Try The Saintworks, The Great Flue, Reach the heart. Leap to the grate
+on the right, turn at its left edge and hold Jump while heading left.
+
+In a walkthrough, Space or X pauses. Left and Right or LB and RB seek
+three seconds. Click the timeline to seek. The ticks mark jump presses.
+S or Y switches speed. Comma and period move one frame at a time.
+Enter or A lets you take over in Practice. R or View restarts the clip.
+Esc or B goes back.
+
+CONTROLS                         KEYBOARD                  GAMEPAD
+Move and aim                     Arrows or WASD            Stick / D-pad
+Jump                             Space or Z                A
+Strike, hold to repeat           X or J                    X
+Dash                             Shift, C or K             B / RB
+Peal                             V or L                    Y
+Restart from a shrine            R                         View
+Pause                            Esc or P                  Menu
+Fullscreen                       F11 or Alt + Enter
+Select / back                    Enter / Esc               A / B
+
+The right stick also aims and strikes independently while you move.
+Options > Custom controls lets you edit your gameplay bindings.
+Pick a cell, press Enter or A, and press the new key or button.
+Delete clears an alternate. Escape cancels or goes back.
+Changing an assigned primary key swaps it with the old one.
+
+The Music room plays the original score. Switch tracks with Left
+and Right. Space or A pauses. Click the timeline to seek. Press F3
+or Y to view the painting. Esc or B returns.
+
+If the window loses focus, action freezes briefly. After 0.55 seconds,
+the pause menu opens and explains why. Switch off Pause on focus loss
+in Options to keep playing in the background.
+
+Hold Jump for a high leap. At a wide gap under a hanging bell, run
+right, leap from the edge and KEEP HOLDING Jump to swing across.
+Release early for a short jump. Dash once in the air for more distance.
+
+You can aim in eight directions. Strike straight down in the air to
+bounce off a creature. Strike gold-ringed sparks to send them back.
+Break lanterns to gain sparks. Three sparks power a wide, protective peal.
+
+Pass a small shrine bell to heal and save. Strike gold bells to open
+their seals. Red seals open when all enemies bearing a red mark fall.
+Search high above the second route of each district for a letter.
+Each pair adds a heart. All eight change the ending.
+
+For a gentler first trip, select Pilgrim. Courier is the standard game.
+Penitent is for experienced players. You can replay unlocked routes
+through Chapter select. This moves the active checkpoint.
+
+The game saves locally under %APPDATA%\Godot\app_userdata\Mournwick.
+If a write was interrupted, the game checks for a complete temporary
+file and a backup when you next start. Practice is separate.

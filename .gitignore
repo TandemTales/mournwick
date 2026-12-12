@@ -1,0 +1,10 @@
+/game/.godot/
+/build/*
+!/build/Notices.txt
+!/build/Start here.txt
+!/build/Great-Flue-Heart.mp4
+/qa/
+*.tmp
+__pycache__/
+*.pyc
+

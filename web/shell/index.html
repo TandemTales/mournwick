@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mournwick</title>
+<meta name="description" content="A bell courier walks the city under the lake. A Gothic action platformer for keyboard or controller.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e18">
+<link rel="icon" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link rel="preload" href="Cinzel.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Cinzel;src:url(Cinzel.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Spectral;src:url(Spectral-Italic.ttf) format('truetype');font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+html,body{width:100%;height:100%;padding:0;margin:0;background:#040914;overflow:hidden}
+body{color:#fff3d6;text-align:center;user-select:none;touch-action:none}
+canvas{display:block;width:100%;height:100%;margin:0;padding:0;border:0;outline:none}
+#curtain{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse 62% 90% at 50% 50%,#142738 0,#0a1622 41%,#060c15 74%,#03060a);overflow:hidden;z-index:4;
+ opacity:1;transition:opacity .32s ease}
+#curtain.ready{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .32s ease,visibility 0s .32s}
+#curtain.district{background:radial-gradient(ellipse at 50% 52%,#0a1724f8,#040914fc)}
+#lancet{position:absolute;left:50%;top:50%;height:135vmax;min-height:1050px;max-height:235vh;transform:translate(-50%,-48%);pointer-events:none;opacity:.38}
+#dust{position:absolute;inset:0;pointer-events:none;mask-image:radial-gradient(ellipse at center,transparent 14%,#000 58%)}
+#dust i{position:absolute;width:2px;height:2px;border-radius:50%;background:#f6d69d;box-shadow:0 0 8px 1px #e8a65d80;animation:float 13s linear infinite}
+@keyframes float{0%,100%{transform:translate(0,8vh);opacity:0}44%{opacity:.75}95%{transform:translate(3vw,-18vh);opacity:0}}
+#curtain.ready #dust{display:none}
+#plate{position:relative;display:flex;flex-direction:column;align-items:center;width:min(92vw,900px)}
+#seal{width:clamp(47px,13.6vmin,133px);filter:drop-shadow(0 0 26px #e1aa5526);margin-bottom:clamp(9px,2.5vmin,25px)}
+h1{font:400 clamp(30px,min(8.5vw,9.65vh),92px)/1.15 Cinzel,serif;letter-spacing:.028em;margin:0;color:#fff3d6;text-shadow:0 2px 12px #000}
+.district h1{font-size:clamp(23px,min(6.3vw,7.4vh),69px)}
+#rail{width:min(52vw,48vh,480px);height:1px;background:#79604477;margin:clamp(18px,4vh,46px) 0 clamp(14px,2.6vh,32px);position:relative}
+#rail::before,#rail::after,#light{content:'';position:absolute;top:50%;width:7px;height:7px;transform:translate(-50%,-50%) rotate(45deg);background:#c6a06b}
+#rail::before{left:0}#rail::after{left:100%}
+#level{position:absolute;height:1px;background:#ebc587;box-shadow:0 0 10px #ffbe5088;left:0;top:0;width:0;transition:width .12s linear}
+#light{width:9px;height:9px;left:100%;background:#ffecb8;box-shadow:0 0 14px 2px #f0ac59aa}
+#detail{font:italic clamp(16px,2.8vmin,25px)/1.35 Spectral,serif;color:#e8ca98;min-height:1.4em;max-width:34em;padding:0 .5em}
+#action{cursor:pointer;color:#edc787;background:none;border:none;font:400 clamp(17px,3vmin,30px) Cinzel,serif;padding:.5em 1em;margin-top:.6em}
+#action:hover,#action:focus-visible{color:#fff3d6;text-shadow:0 0 9px #e9ad5699}
+#action::before,#action::after{content:"◆";font-size:.58em;vertical-align:middle;padding:0 1em}
+#curtain.message #rail{visibility:hidden}
+#notices{position:absolute;bottom:2.5vh;right:2vw;color:#eddbb593;text-decoration:none;font:italic 15px Spectral,serif}
+#notices:hover,#notices:focus-visible{color:#fff3d6}
+@media (prefers-reduced-motion:reduce){#dust i{animation:none;opacity:.4}#curtain,#curtain.ready,#level{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Mournwick. Use the arrow keys to move and Enter to choose."></canvas>
+<section id="curtain" aria-label="Game loading">
+<svg id="lancet" viewBox="-500 -500 1000 1000" fill="none" stroke="#916c4077" stroke-width=".68" aria-hidden="true">
+<defs>
+ <path id="point" d="M0-130L-11-151Q-56-200 0-270Q56-200 11-151Z M0-150Q-45-199 0-255Q45-199 0-150Z M0-264V-388L6-364L0-334L-6-364Z M0-290Q41-338 39-414Q22-359 0-346Q-22-359-39-414Q-41-338 0-290Z"/>
+ <g id="ray"><use href="#point"/><use href="#point" transform="rotate(30)"/><use href="#point" transform="rotate(60)"/></g>
+</defs>
+<circle r="130"/><circle r="127"/><circle r="273"/><circle r="277"/><circle r="284"/><circle r="333"/>
+<use href="#ray"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(270)"/>
+</svg>
+<div id="dust" aria-hidden="true"></div>
+<div id="plate">
+<img id="seal" alt="" src="seal.svg">
+<h1 id="name">Mournwick</h1>
+<div id="rail" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100"><div id="level"><i id="light"></i></div></div>
+<div id="detail" role="status">Loading the game…</div>
+<button id="action" hidden>Retry</button>
+<noscript>Enable JavaScript to play Mournwick.</noscript>
+</div>
+<a href="notices.txt" id="notices" target="_blank" rel="noopener">Notices</a>
+</section>
+<script src="%GODOT_RUNTIME%"></script>
+<script>
+const config = %GODOT_CONFIG%;
+const files = %DELIVERY%;
+%BROWSER_JS%
+</script>
+</body>
+</html>
+

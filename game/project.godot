@@ -1,0 +1,41 @@
+; Mournwick
+config_version=5
+
+[application]
+
+config/name="Mournwick"
+config/description="A bell courier walks the city under the lake."
+config/version="1.0.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://seal.svg"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.018,0.031,0.055,1)
+run/max_fps=144
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/dpi/allow_hidpi=true
+
+[physics]
+
+common/physics_ticks_per_second=90
+common/max_physics_steps_per_frame=10
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.012,0.023,0.046,1)
+textures/canvas_textures/default_texture_filter=2
+
+[audio]
+
+driver/output_latency=18
+

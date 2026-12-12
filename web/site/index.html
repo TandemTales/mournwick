@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mournwick</title>
+<meta name="description" content="A bell courier walks the city under the lake. A Gothic action platformer for keyboard or controller.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e18">
+<link rel="icon" href="index.icon.png">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
+<link rel="preload" href="Cinzel.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Cinzel;src:url(Cinzel.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Spectral;src:url(Spectral-Italic.ttf) format('truetype');font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+html,body{width:100%;height:100%;padding:0;margin:0;background:#040914;overflow:hidden}
+body{color:#fff3d6;text-align:center;user-select:none;touch-action:none}
+canvas{display:block;width:100%;height:100%;margin:0;padding:0;border:0;outline:none}
+#curtain{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse 62% 90% at 50% 50%,#142738 0,#0a1622 41%,#060c15 74%,#03060a);overflow:hidden;z-index:4;
+ opacity:1;transition:opacity .32s ease}
+#curtain.ready{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .32s ease,visibility 0s .32s}
+#curtain.district{background:radial-gradient(ellipse at 50% 52%,#0a1724f8,#040914fc)}
+#lancet{position:absolute;left:50%;top:50%;height:135vmax;min-height:1050px;max-height:235vh;transform:translate(-50%,-48%);pointer-events:none;opacity:.38}
+#dust{position:absolute;inset:0;pointer-events:none;mask-image:radial-gradient(ellipse at center,transparent 14%,#000 58%)}
+#dust i{position:absolute;width:2px;height:2px;border-radius:50%;background:#f6d69d;box-shadow:0 0 8px 1px #e8a65d80;animation:float 13s linear infinite}
+@keyframes float{0%,100%{transform:translate(0,8vh);opacity:0}44%{opacity:.75}95%{transform:translate(3vw,-18vh);opacity:0}}
+#curtain.ready #dust{display:none}
+#plate{position:relative;display:flex;flex-direction:column;align-items:center;width:min(92vw,900px)}
+#seal{width:clamp(47px,13.6vmin,133px);filter:drop-shadow(0 0 26px #e1aa5526);margin-bottom:clamp(9px,2.5vmin,25px)}
+h1{font:400 clamp(30px,min(8.5vw,9.65vh),92px)/1.15 Cinzel,serif;letter-spacing:.028em;margin:0;color:#fff3d6;text-shadow:0 2px 12px #000}
+.district h1{font-size:clamp(23px,min(6.3vw,7.4vh),69px)}
+#rail{width:min(52vw,48vh,480px);height:1px;background:#79604477;margin:clamp(18px,4vh,46px) 0 clamp(14px,2.6vh,32px);position:relative}
+#rail::before,#rail::after,#light{content:'';position:absolute;top:50%;width:7px;height:7px;transform:translate(-50%,-50%) rotate(45deg);background:#c6a06b}
+#rail::before{left:0}#rail::after{left:100%}
+#level{position:absolute;height:1px;background:#ebc587;box-shadow:0 0 10px #ffbe5088;left:0;top:0;width:0;transition:width .12s linear}
+#light{width:9px;height:9px;left:100%;background:#ffecb8;box-shadow:0 0 14px 2px #f0ac59aa}
+#detail{font:italic clamp(16px,2.8vmin,25px)/1.35 Spectral,serif;color:#e8ca98;min-height:1.4em;max-width:34em;padding:0 .5em}
+#action{cursor:pointer;color:#edc787;background:none;border:none;font:400 clamp(17px,3vmin,30px) Cinzel,serif;padding:.5em 1em;margin-top:.6em}
+#action:hover,#action:focus-visible{color:#fff3d6;text-shadow:0 0 9px #e9ad5699}
+#action::before,#action::after{content:"◆";font-size:.58em;vertical-align:middle;padding:0 1em}
+#curtain.message #rail{visibility:hidden}
+#notices{position:absolute;bottom:2.5vh;right:2vw;color:#eddbb593;text-decoration:none;font:italic 15px Spectral,serif}
+#notices:hover,#notices:focus-visible{color:#fff3d6}
+@media (prefers-reduced-motion:reduce){#dust i{animation:none;opacity:.4}#curtain,#curtain.ready,#level{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="Mournwick. Use the arrow keys to move and Enter to choose."></canvas>
+<section id="curtain" aria-label="Game loading">
+<svg id="lancet" viewBox="-500 -500 1000 1000" fill="none" stroke="#916c4077" stroke-width=".68" aria-hidden="true">
+<defs>
+ <path id="point" d="M0-130L-11-151Q-56-200 0-270Q56-200 11-151Z M0-150Q-45-199 0-255Q45-199 0-150Z M0-264V-388L6-364L0-334L-6-364Z M0-290Q41-338 39-414Q22-359 0-346Q-22-359-39-414Q-41-338 0-290Z"/>
+ <g id="ray"><use href="#point"/><use href="#point" transform="rotate(30)"/><use href="#point" transform="rotate(60)"/></g>
+</defs>
+<circle r="130"/><circle r="127"/><circle r="273"/><circle r="277"/><circle r="284"/><circle r="333"/>
+<use href="#ray"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(270)"/>
+</svg>
+<div id="dust" aria-hidden="true"></div>
+<div id="plate">
+<img id="seal" alt="" src="seal.svg">
+<h1 id="name">Mournwick</h1>
+<div id="rail" role="progressbar" aria-label="Loading game" aria-valuemin="0" aria-valuemax="100"><div id="level"><i id="light"></i></div></div>
+<div id="detail" role="status">Loading the game…</div>
+<button id="action" hidden>Retry</button>
+<noscript>Enable JavaScript to play Mournwick.</noscript>
+</div>
+<a href="notices.txt" id="notices" target="_blank" rel="noopener">Notices</a>
+</section>
+<script src="engine-e032e96cbe7408.js"></script>
+<script>
+const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const files = {"core":["core-11b38a4c224f20.bin",11140301,"11b38a4c224f20ff68231be01abeb7c909650613ba2bfcde0d5c562ed1a4d112",true],"song-air":["song-air-c0848c42fba509.bin",434900,"c0848c42fba509dd80f8e60dc3b15944b805db3c4d0beab8cffdfb6ada9c9642",false],"song-antler":["song-antler-fbe395945a57a7.bin",1063028,"fbe395945a57a76eb0f07cd7b291df09dc6cfcce425f1b1b6a856c44471b56d2",false],"song-archive":["song-archive-2faef71bf26e2b.bin",1458488,"2faef71bf26e2bf5e751c6d053d6795a257e81e15ba1758fc9ff61925d515beb",false],"art-archive":["art-archive-b3ac8eeaf11a5e.bin",2614032,"b3ac8eeaf11a5e4b888a623d524bd960523a9c45c4b3e7ffe60d38740ae1fbc6",false],"art-atlas":["art-atlas-39bec8c35a18d1.bin",2881036,"39bec8c35a18d166be9bc881d8b03fca258d4163852a7ec505ad0bdca852f88a",false],"art-bellrope":["art-bellrope-da2f7040f0098c.bin",2457232,"da2f7040f0098cf929b21d78c08bd87de12070284142d20a93300b9700386c81",false],"art-blossom":["art-blossom-d98044bcbad0bb.bin",2326704,"d98044bcbad0bba8e295c78e52025e21fd0e8fd418b647d40b6c3f5e3c43b4f6",false],"art-canopy":["art-canopy-e6d63e01693c63.bin",2971660,"e6d63e01693c632d8f3cef4bbc62051db7dc3177a4ddbe735e84e0ebe78ce40d",false],"art-channels":["art-channels-ff5982ed3ab1c6.bin",2711040,"ff5982ed3ab1c6fc42e54ba03c432c18ab25d44c38c6bdb280980786f1aee965",false],"art-choir":["art-choir-fc524c37bc0923.bin",2587036,"fc524c37bc092328c25ca8ee5265a6998a8bae71a74198d9b268b582ec261de1",false],"art-choristers":["art-choristers-dfd7d3e63bf7e8.bin",3618704,"dfd7d3e63bf7e8a0eab9e820b165eb2c627fc1eb36fc446bd30aee9e3b6756d8",false],"song-clock":["song-clock-b0cc163f28066d.bin",1127300,"b0cc163f28066dc486cf04fb151746ebcb92d06cc0dc3d7e247833f40bae3c4f",false],"art-clock":["art-clock-be7bae304525f8.bin",3160940,"be7bae304525f84dc4e6edbc69fbe587ce92e21d945399cf70e8bd92ea54de92",false],"art-cloister":["art-cloister-e73f4bb334e29d.bin",1816464,"e73f4bb334e29dc2dcad7303a3dc340798f9edc77589a8d98cc9a8e6a9c4663e",false],"art-courier":["art-courier-0130f13363ffde.bin",1090192,"0130f13363ffde9b3186abbec2652348e69dd72dd4bb02a3125e0c9d2038ab78",false],"art-creatures":["art-creatures-6ccd2c963e93e3.bin",1623552,"6ccd2c963e93e361d964e6edffc28d906a6b7fe8558165246e54d975aa445c20",false],"art-drowned":["art-drowned-8a09b3f19d8166.bin",2795984,"8a09b3f19d8166cde14f013c34aadd78e6851690dbb92c977c4234d3e2941f42",false],"art-eaves":["art-eaves-dbe7b31e05032e.bin",2175820,"dbe7b31e05032e2e30703628e3fa8de47d0bb083ce465099c5bd9a0a23e7f9e9",false],"song-eclipse":["song-eclipse-0284cb52e8dadc.bin",1161864,"0284cb52e8dadc0a9c4c2654780aa2db39809d7552e4e27c8aeffbdba3caaa30",false],"art-eclipse":["art-eclipse-1c8c43678c5ed3.bin",2529440,"1c8c43678c5ed329bd92d80a87f7e25fb0d65ce11deff8edc4e563589ee1ae44",false],"song-escapement":["song-escapement-65ad6ecc777c79.bin",1690456,"65ad6ecc777c79782f2bbb9862fbd993b397e951ccc2895c63c47383c54a52b0",false],"art-escapement":["art-escapement-01a3e0bf359ead.bin",2667808,"01a3e0bf359ead1c842bfaf6aae482b3e08eb5322192c659fd06542cb13c30aa",false],"art-ferryman":["art-ferryman-92de7f944883cf.bin",1941088,"92de7f944883cfb1e7e5025d9d8d6357d90c62add31638a5692fbde29ea00736",false],"song-fire":["song-fire-1796adc03dc895.bin",928020,"1796adc03dc895a61b668333b486b92ebe66a008bc9eeda671983bf381c1e00e",false],"art-folio":["art-folio-edc1f523448116.bin",1440284,"edc1f52344811639aaf07c7e351e55eb88a3215152e17c73f6e6bb7ad70d7fb4",false],"song-forge":["song-forge-706469bf441620.bin",1091748,"706469bf4416205ef89dbae7f4eeee9ee94c3bd578361eff1100177c1ff6be80",false],"art-forge":["art-forge-29fc4e1f7861e4.bin",2841196,"29fc4e1f7861e486985778a406a73d189f73f4d2e0b0e1bc7437d1076241efd7",false],"art-foundry":["art-foundry-e8bdbad3a19c97.bin",2786144,"e8bdbad3a19c97db80e5af34e0e45878cfb6f2fbeb0ace7d0d119333db3d89ae",false],"art-frost":["art-frost-f9f97d6ff0cc19.bin",2132844,"f9f97d6ff0cc19c5dc6b667a3f8a5077d7a6780f01cfc0e42d94991bf62ca40b",false],"song-furnace":["song-furnace-1705c6e92eb023.bin",502312,"1705c6e92eb02356cb6e5d2498513336ecb88579dc1633149c44ec08227eb36e",false],"art-gargoyles":["art-gargoyles-7bcf2a152a4047.bin",1843808,"7bcf2a152a4047177c792674ae361c9886cf3b7d6c0d1c48b48f609a59fb382b",false],"art-gate":["art-gate-fcbedaeb53c247.bin",1984652,"fcbedaeb53c247261ba4faeff9266ee930e2f77d1e66d15bc854fb6ddc20b19f",false],"art-giant":["art-giant-680ece44ed8c84.bin",2038284,"680ece44ed8c84244588e84e7e25ad1f6c10250fcdcd46cbbd629e9dcc2f086b",false],"art-guard":["art-guard-834683a8141766.bin",2175084,"834683a8141766f9c4b1ba3e69eac2a638aaabd4acc2e05dfebbfbd3ae34dfd4",false],"art-halo":["art-halo-c1cbad4b0e7081.bin",2978508,"c1cbad4b0e7081c794469981240747908dc72995f786be9f1e59ffeb41835a95",false],"art-hart":["art-hart-744a201210463c.bin",1903996,"744a201210463c132f998fed35a786f08ce888753035a40d1910c62f6c46ffd4",false],"art-heartwood":["art-heartwood-baab28c45dc126.bin",2879536,"baab28c45dc126b2f809aebc9e15b611db59ec574924e9c1a4eb837aeead5b41",false],"art-hunger":["art-hunger-d5a525d36ac658.bin",1476604,"d5a525d36ac6584dcf0af4fe341a5e1b7cdf77937cd12c99cd96b7c004571e50",false],"art-imprint":["art-imprint-a9ddeab4eb2f88.bin",2174768,"a9ddeab4eb2f88db86761de71b014ac5557de2afd38d4fef553622744e30b20d",false],"art-iria_rig":["art-iria_rig-31a9e89ae3a01a.bin",943072,"31a9e89ae3a01af6633f1606aba80b4aa8ed2805477b4fab42f21618d8e58e36",false],"art-iria_silk":["art-iria_silk-3b66b0870f9bf5.bin",1513248,"3b66b0870f9bf5d62dc2ccd938cbffda3fab50d378ffb33dca71978bdd1efde1",false],"art-kiln":["art-kiln-f493cd9f61d79f.bin",2085100,"f493cd9f61d79f87e5a55c337f2e918cd72988376294312be14035cc6e95194d",false],"art-lastferry":["art-lastferry-b07133a64c45aa.bin",2425216,"b07133a64c45aa683a0f586aecfcdb30e171b34ef8556aacbab02be2f4ad1ef6",false],"art-ledger":["art-ledger-77bf0c7a0b67ce.bin",2410476,"77bf0c7a0b67ce6f0a2bd435c798f3fb8446f4e817b5b115567ecfcbb53b2561",false],"art-machine":["art-machine-bd62b6544f6459.bin",2368640,"bd62b6544f64599a88dfc6bf1e0e304373f03120db824485eda947516062588a",false],"song-mere":["song-mere-cd379d379744fa.bin",1249252,"cd379d379744fad2a120bdf4933ec9973bfd8ffa18a59aac2fb0f75c4cf248a4",false],"art-mere":["art-mere-8af3dd54fc747b.bin",2195404,"8af3dd54fc747bc04c8388215fdca8766fc34cc395dfeebfb7d41e6011dd96cf",false],"art-names":["art-names-1fc3913611991b.bin",2533836,"1fc3913611991b53a4fe766abe246da6e3c88d302eb08c5ad7b5d2b8486f480a",false],"song-nave":["song-nave-112b9c6e08d0e3.bin",1378244,"112b9c6e08d0e3b82541f9ef834138747dc5d184b59aa5bfa986fb491cb8bbbe",false],"art-nave":["art-nave-59b9d85234d399.bin",2555404,"59b9d85234d3990875ed36a5b0489dd9c13db5c61fdc35fcc6dd692a5395a8b5",false],"art-omens":["art-omens-ba2f95609d2f98.bin",2865756,"ba2f95609d2f9807ff0f70e63921ee17b1233aa13e766464431ad389620f5a2a",false],"song-orchard":["song-orchard-a37c7b31a55454.bin",1454744,"a37c7b31a55454c529a944a04573abe29325bbea6657f99830bfde2ac62060fe",false],"art-orchard":["art-orchard-78e075c8c9654f.bin",3093792,"78e075c8c9654fd02109b11dab2e75e2458fbbe85248890d8a5f693fb42f8711",false],"art-orrery":["art-orrery-9df8f4eb34cb60.bin",2231084,"9df8f4eb34cb60e016446d2a88f4740f0952895d2030112cc40922baf868f1a4",false],"art-orrery_hall":["art-orrery_hall-4cd5f1e6a87f97.bin",2785524,"4cd5f1e6a87f976c270fd2740a0b5645c20da5ba03fe3750d2fd38719b30096d",false],"art-perches":["art-perches-6a095eea0fe566.bin",1583408,"6a095eea0fe566968b4e1cac54d67db5d32696a77de9ffda953a4e7adf046699",false],"art-pilasters":["art-pilasters-18a7d8b4ec8f96.bin",1939728,"18a7d8b4ec8f9671aa86213ad91ce3deb840f48c857b9c2734f0e643abc13843",false],"song-pinion":["song-pinion-7440351209d7ac.bin",1172116,"7440351209d7acaf4e02b0dd7241ee931c265d7e3325452c55b7c2ccb206f069",false],"art-pool":["art-pool-18aee448ffe0d4.bin",2363404,"18aee448ffe0d435189a4a8153862d1236956e64fa327a58301fa28a789f65ae",false],"art-post":["art-post-327785ed9088b9.bin",2554924,"327785ed9088b926badf1e4d364b8cb078b12adc4ad559508c9b7f7987820fbb",false],"art-quay":["art-quay-dde77bdcd6de88.bin",2275580,"dde77bdcd6de889e094fda36939af15d4be2f70936456004e5cd70c1ce349200",false],"art-queen":["art-queen-bcfcad089386ad.bin",2297356,"bcfcad089386ad420b726d954cb749414369ded265f4d735352c2ff078d1dc9b",false],"art-reeds":["art-reeds-741678ef07f5a6.bin",2424956,"741678ef07f5a6fccdc4d3de047f954d6c0d4c38551f87907b865451d30c213b",false],"song-regent":["song-regent-a8dddd9c73e590.bin",1038836,"a8dddd9c73e5900f87e5d4b0754d0a090b5815666fe18266ff95b3b285b6394d",false],"art-regent":["art-regent-0db6c3500b6f95.bin",2125612,"0db6c3500b6f95fc05264da1d4c31698456ec6c3db128a135ec7782950fd4171",false],"art-roost":["art-roost-8114c2a0a5f358.bin",2431996,"8114c2a0a5f3583f3ef815e82065752318cd64c7e7e26af343b9a32ff37433f0",false],"art-rope":["art-rope-03b8bf4f26401c.bin",2710492,"03b8bf4f26401c286285e8274550dcc49c8f464c6f73a411fab6230ee44096cb",false],"art-rose":["art-rose-4c2e48d53d372d.bin",3104092,"4c2e48d53d372d68a6f3cb6e1f6e6b32a08eab962fe18b8e08d31e9684425180",false],"song-rosette":["song-rosette-610cd6a4d45003.bin",1180664,"610cd6a4d45003b6e8598994d323ee4e7b21cebd9ef5bd2aa871f2fb4e1bd0bd",false],"art-sanctum":["art-sanctum-64414759aeaffd.bin",2218080,"64414759aeaffd0fd8a43cee486d6f4cd6e0afaf0fc6cdaeccbf2b210e7bf97b",false],"art-seraph":["art-seraph-72b9941fec4bd7.bin",1949356,"72b9941fec4bd77017d2955246e6f3cf3ddc1a26cb4ba440b94b0604f3da287d",false],"song-shore":["song-shore-db588e037fe0af.bin",1634468,"db588e037fe0af47976d416ad4abbe8d0cfb5691c580c8532cd3cc3c0d695d26",false],"art-shore":["art-shore-a9e11fcf5eab8f.bin",2976428,"a9e11fcf5eab8fcd674d913211779f0972ef05529168b4cbe25b70bb60dfa997",false],"art-siren":["art-siren-0b24667a06b556.bin",2221740,"0b24667a06b5564959614705793b35d330b1df4eabed2d69d579b4510f6572f1",false],"art-sluice":["art-sluice-c0ccb929439dec.bin",2813916,"c0ccb929439dec0ed5e124417d5206a6dde166bce8f01c7091ae0496d76ecee5",false],"art-smelters":["art-smelters-f05413540bd940.bin",2570384,"f05413540bd9403a91c72f4b2e82a59c6810db1d2534145629e3cacde2347a1d",false],"art-snowglass":["art-snowglass-018a3e46d4823a.bin",3019136,"018a3e46d4823ae43deb43a04a57683cf19015ec83eb2fa08b5e2989135b1be7",false],"art-sound":["art-sound-57c1b1daf24e93.bin",2501612,"57c1b1daf24e93966c52a7e2a8954d9b2c527485eee22ef44220911b2e9b5163",false],"song-sounding":["song-sounding-7fc4063563b055.bin",1738744,"7fc4063563b0554149f49ecebb949f3d3edefa2dbbc8bb331c89b9ab020f7a25",false],"art-stacks":["art-stacks-2c95c158e7583d.bin",2577356,"2c95c158e7583d6ede4b997a8422e490fa25ad78ff7714845188aacf3b086328",false],"art-steps":["art-steps-a615fe966a9da6.bin",2234876,"a615fe966a9da667244cfbe3db00153b74e9bc59f7a69e6700d063c1e1deb22c",false],"art-summer":["art-summer-0ba286193b2a0f.bin",2606748,"0ba286193b2a0f2b197624f75d25f43013ab23af50104633e7d6ead4342d55a5",false],"art-thirteen":["art-thirteen-716e5ba2f4fa1c.bin",2886960,"716e5ba2f4fa1cf6d89dad3441e886450b3cf1072d0d16c2bdb0d65f6f9ad05f",false],"art-thread":["art-thread-2b9416c2700e39.bin",2115772,"2b9416c2700e39623c8e77928688637c77f32227e3a3a012650d3bd8a579b0fe",false],"art-tocsin":["art-tocsin-16c5499c7b8c6e.bin",2532428,"16c5499c7b8c6ece06eccc230abc6e2cdac8aaff7cc60a1c44d20e88d5610ef6",false],"art-token":["art-token-3bd5ff070b11a8.bin",2071612,"3bd5ff070b11a8202531ac602be690e6b2c6c343d187ce6986e128de43389bf8",false],"art-toll":["art-toll-46edef0fda2cda.bin",2381628,"46edef0fda2cda2689cb78134c99c3a4b4f797aa624994193836c417cc0d335d",false],"art-tombs":["art-tombs-99b80b83349e0b.bin",2661372,"99b80b83349e0b7cd24c02e62858e0b4ab52f41d418b77aca760f6a3b3287872",false],"art-trees":["art-trees-1b659e4300da49.bin",2124348,"1b659e4300da49d6ef06e9a12e3d4b4686094a79ff1f7979353be8246ede1c2e",false],"art-unbarred":["art-unbarred-2388df30232147.bin",3146592,"2388df30232147642f64d17bb83ed0439b0da07e452f47e3586c3dd8edad2d23",false],"song-undertow":["song-undertow-67c2402e4fa364.bin",978184,"67c2402e4fa36453e764cfe0b684aff62fa588a7f2f21708d007d1ccacce7a6e",false],"art-vanes":["art-vanes-1f74e9cc546c64.bin",2666300,"1f74e9cc546c64b088ff41679df2fac8da1dd0935e8663ec2741a6887f25e9e9",false],"song-vault":["song-vault-f834f6f6e0f689.bin",386900,"f834f6f6e0f689552a1cb204a4f5d2bdfe55f04a8121f3428472fa9a6d8bc650",false],"art-viaduct":["art-viaduct-2d459543cb8edb.bin",1947712,"2d459543cb8edbe14a00c0d67b10627c1574addcea47e287f3a10d96f867f1dd",false],"art-wake":["art-wake-1ad42bbb2afe35.bin",2510188,"1ad42bbb2afe35ecfd1f050ac30b9730a5ed40d0314b77047d86097fe3b91305",false],"art-wax":["art-wax-b56b835ec9db83.bin",2734204,"b56b835ec9db83585bcb2a424df8a70a0a5047a7d3d3b146234902debf4c51ce",false],"art-whistle":["art-whistle-53f2dfe6312f8d.bin",2434576,"53f2dfe6312f8d1faa86a4c5cecc661434d8155eb5213a4d8680966cc923ba2d",false],"art-wings":["art-wings-daaee86e212b01.bin",1667020,"daaee86e212b01d87b2179c71c775b3e824fc3778bf15fcba966680eb1ee5985",false],"art-wings_stair":["art-wings_stair-9113091a05ed01.bin",2517204,"9113091a05ed010344fbd42ffab566a956218295fa7c36093b6428a8c8cbd528",false],"song-winter":["song-winter-381943d29638e3.bin",1391348,"381943d29638e333cebf32a1a09a3626a633ed22be009159f3f3b682b63c0fc3",false],"art-winter":["art-winter-27d61eee1832e7.bin",2706220,"27d61eee1832e765821b265dc91363084ba1be0f076af791c87356496d052bcb",false],"art-wold":["art-wold-bacf53f77fe7fe.bin",3362588,"bacf53f77fe7fe985c08ca612d70f1b4c720c9b9cf06bf4b10ddf4c338b04858",false],"engine":["engine-9ed85643181ce4.bin",10153810,"9ed85643181ce4cb0434d8f69c1691df1c8f206852578a94d360d01078d97031",true]};
+(() => {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const canvas = el('canvas'), curtain = el('curtain'), action = el('action');
+  const $name = el('name'), detail = el('detail'), level = el('level'), rail = el('rail');
+  const progress = new Map(), jobs = new Map(), present = new Set();
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const nextFrame = () => new Promise(r => requestAnimationFrame(r));
+  let engine, needed = ['core', 'engine'], overlay = 0, ready = false, generation = 0;
+  let foreground = [], background = [], running = 0, displayTimer = 0;
+  for(let i=0;i<71;i++) {
+    const mote=document.createElement('i');
+    mote.style.cssText = 'left:'+(i*71.73%100)+'%;top:'+(i*39.41%114)+'%;animation-duration:'+(10+i*13.21%12)+'s;animation-delay:-'+(i*32.42%20)+'s';
+    el('dust').append(mote);
+  }
+  function opening(title, keys, district=false) {
+    generation++;
+    clearTimeout(displayTimer);
+    needed=keys;
+    $name.textContent=title;
+    action.hidden=true;
+    curtain.classList.remove('message');
+    curtain.classList.toggle('district',district);
+    // A local or cached level switch normally needs no loading screen.
+    if(district) displayTimer=setTimeout(()=>{curtain.classList.remove('ready')},190);
+    else curtain.classList.remove('ready');
+    render();
+  }
+  function render() {
+    let size=0, loaded=0;
+    for(const name of needed) {
+      size+=files[name]?.[1] || 0;
+      loaded+=progress.get(name) || 0;
+    }
+    if (!size || !action.hidden) return;
+    const pct=Math.min(100,Math.floor(loaded/size*100));
+    rail.setAttribute('aria-valuenow',pct);
+    level.style.width=pct+'%';
+    detail.textContent=pct<100 ? 'Loading  ·  '+pct+'%' : 'Opening…';
+  }
+  function hide() {
+    clearTimeout(displayTimer);
+    generation++;
+    curtain.classList.add('ready');
+    canvas.focus({preventScroll:true});
+    needed=[];
+  }
+  function message(title, text, button, run) {
+    generation++;
+    clearTimeout(displayTimer);
+    needed=[];
+    $name.textContent=title;
+    detail.textContent=text;
+    curtain.className='message';
+    action.textContent=button;
+    action.hidden=!button;
+    action.onclick=run;
+    if(button) action.focus({preventScroll:true});
+  }
+  function failure(err, retry) {
+    console.error(err);
+    message('Mournwick','A game file could not be loaded. Check your connection and try again.','Retry',retry);
+  }
+  async function read(name) {
+    const [url,length,expected,compressed]=files[name];
+    for(let attempt=0;;attempt++) {
+      const controller=new AbortController();
+      let timeout;
+      const reset=()=>{
+        clearTimeout(timeout);
+        timeout=setTimeout(()=>controller.abort(),30000);
+      };
+      try {
+        reset();
+        const response=await fetch(url,{cache:attempt?'reload':'default',signal:controller.signal});
+        if(!response.ok) throw Error(url+' returned '+response.status);
+        const reader=response.body.getReader(), bytes=new Uint8Array(length);
+        let pos=0;
+        while(true) {
+          const {value,done}=await reader.read();
+          if(done) break;
+          reset();
+          bytes.set(value,pos);
+          pos+=value.byteLength;
+          progress.set(name,pos);
+          if(needed.includes(name)) render();
+        }
+        if(pos!==length) throw Error('Incomplete file '+url);
+        if (globalThis.crypto?.subtle) {
+          const actual=await crypto.subtle.digest('SHA-256',bytes);
+          const hex=Array.from(new Uint8Array(actual),n=>n.toString(16).padStart(2,'0')).join('');
+          if(hex!==expected) throw Error('Corrupt file '+url);
+        }
+        if(!compressed) return bytes.buffer;
+        const stream=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+        return await new Response(stream).arrayBuffer();
+      } catch (err) {
+        progress.delete(name);
+        if(attempt>=2) throw err;
+        await sleep(300*(attempt+1));
+      } finally { clearTimeout(timeout) }
+    }
+  }
+  // Only prefetch the next playable stage. Foreground requests for the map,
+  // music room or practice have priority over speculative downloads.
+  function pump() {
+    while (running<(foreground.length?4:2)) {
+      const key=foreground.shift() ?? background.shift();
+      if(!key) return;
+      const job=jobs.get(key);
+      if (!job || job.active) continue;
+      running++;
+      job.active=true;
+      read(key).then(bytes=>{
+        engine.copyToFS('/packs/'+key+'.pck',bytes);
+        present.add(key);
+        job.resolve();
+      }).catch(job.reject).finally(()=>{ running--;jobs.delete(key);pump() });
+    }
+  }
+  function queue(key,urgent) {
+    if(!Object.hasOwn(files,key) || present.has(key)) return Promise.resolve();
+    let job=jobs.get(key);
+    if(!job) {
+      job={};
+      job.promise=new Promise((resolve,reject)=>Object.assign(job,{resolve,reject}));
+      jobs.set(key,job);
+      (urgent?foreground:background).push(key);
+    } else if(urgent && !job.active) {
+      foreground.push(key);
+    }
+    return job.promise;
+  }
+  function requireFiles(json,title) {
+    ready=false;
+    const keys=JSON.parse(json);
+    const remaining=keys.filter(k=>!present.has(k));
+    opening(title,remaining,true);
+    const ticket=generation;
+    const promises=remaining.map(k=>queue(k,true));
+    pump();
+    Promise.all(promises).then(()=>{if(ticket===generation) ready=true}).catch(err=>{
+      if(ticket===generation) failure(err,()=>requireFiles(json,title));
+    });
+  }
+  // WebGL focus and OS focus are two distinct things. Some browsers also
+  // suspend the entire animation loop in another tab. Remember time away
+  // across that gap so even the first frame back can make the right choice.
+  let awayStart=null, lastInterval=0;
+  function away() { if(awayStart===null) awayStart=performance.now() }
+  function back() {
+    if(document.hidden || document.activeElement!==canvas || !document.hasFocus()) return;
+    if(awayStart!==null) lastInterval=Math.max(lastInterval,performance.now()-awayStart);
+    awayStart=null;
+  }
+  canvas.addEventListener('blur',away);
+  window.addEventListener('blur',away);
+  canvas.addEventListener('focus',back);
+  window.addEventListener('focus',back);
+  document.addEventListener('visibilitychange',()=>document.hidden?away():back());
+  document.addEventListener('fullscreenchange',()=>{if(curtain.classList.contains('ready'))canvas.focus()});
+  let wasmPromise;
+  const api=window.Mournwick={
+    started(){ overlay=1; },
+    focusState(grace) {
+      const missed=lastInterval;
+      lastInterval=0;
+      if(missed>=grace) return 2;
+      if(awayStart===null) return 0;
+      return performance.now()-awayStart>=grace ? 2 : 1;
+    },
+    describe(mode, headline){
+      const subtitle = {title:'',play:'',watch:'Walkthrough',trial:'Practice',pause:'Paused',
+        chapters:'Chapter select',guides:'Walkthroughs',routes:'',music:'Music room',
+        intro:'Prologue',epilogue:'Epilogue',vigil:'The Vigil',controls:'How to play',
+        bindings:'Custom controls'}[mode] ?? mode.charAt(0).toUpperCase()+mode.slice(1);
+      document.title=[headline,subtitle,'Mournwick'].filter(Boolean).join(' · ');
+      canvas.setAttribute('aria-label',document.title);
+    },
+    loadWasm(){return wasmPromise},
+    warm(json){
+      if(navigator.connection?.saveData) return;
+      for (const key of JSON.parse(json)) queue(key,false).catch(()=>{});
+      pump();
+    },
+    available(json){return JSON.parse(json).every(k=>present.has(k))},
+    requireFiles,
+    get readyToMount(){return ready},
+    loaded(){ready=false;hide()},
+    failedPack(name){
+      ready=false;
+      failure(new Error('Unable to mount '+name),()=>location.reload());
+    },
+    get isFull(){return !!document.fullscreenElement},
+    setFull(enabled) {
+      if (!!document.fullscreenElement===enabled) return;
+      const change = enabled ? document.documentElement.requestFullscreen?.() : document.exitFullscreen?.();
+      change?.catch(()=>canvas.focus());
+    }
+  };
+  function reload(){ location.reload() }
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    message('Mournwick','The graphics device disconnected. Reload to return to your last checkpoint.','Reload',reload);
+  });
+  // Keep in-game shortcuts available without the browser search bar or
+  // a page scroll. Do not suppress normal browser modifier shortcuts.
+  window.addEventListener('keydown',event=>{
+    if(document.activeElement!==canvas || event.ctrlKey || event.metaKey) return;
+    if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','F2','F3','F4','F11'].includes(event.code)) event.preventDefault();
+  },true);
+  async function start() {
+    if(location.protocol==='file:') {
+      message('Mournwick','Run Play.cmd in the web folder or open this game through an HTTP server.','',null);
+      return;
+    }
+    if(!window.Engine) throw Error('Missing local Godot runtime');
+    const missing=Engine.getMissingFeatures({threads:false});
+    if (missing.length || !globalThis.DecompressionStream) {
+      message('Mournwick','Use a current browser with WebGL 2 and hardware acceleration enabled.','Retry',reload);
+      return;
+    }
+    opening('Mournwick',['core','engine']);
+    config.canvas=canvas;
+    config.onExit=code=>{
+      if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+      message('Mournwick',code?'The game stopped unexpectedly.':'Until the bell rings again.',code?'Reload':'Play again',reload);
+    };
+    engine=new Engine(config);
+    wasmPromise=read('engine').then(buf=>new Response(buf,{headers:{'Content-Type':'application/wasm'}}));
+    const [core]=await Promise.all([read('core'),wasmPromise]);
+    await engine.init('index');
+    wasmPromise=null;
+    await engine.preloadFile(core,'index.pck');
+    await engine.start({args:['--main-pack','index.pck']});
+    const limit=performance.now()+20000;
+    while(!overlay && performance.now()<limit) await nextFrame();
+    if(!overlay) throw Error('The opening scene did not initialize');
+    await nextFrame();await nextFrame();
+    if (needed.includes('core')) hide();
+  }
+  start().catch(error=>failure(error,reload));
+})();
+
+</script>
+</body>
+</html>
+

@@ -1,0 +1,5 @@
+/qa/*
+!/qa/*.cjs
+!/qa/*.gd
+/build/
+/game/.godot/

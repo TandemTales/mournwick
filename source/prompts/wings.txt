@@ -1,0 +1,3 @@
+Use case: background-extraction. Input reference 1 is an animation sheet with an erroneous solid white background. Reproduce all eight frames on a totally transparent, zero alpha background, using their original 4x2 grid layout and same profile facing right. Remove all white background, remove all shadows. Keep the brilliant ivory wings of the moth and dark plumage of the raven. Isolated free floating separate cutout sprites with fully transparent gaps between them, same scale and aspect ratio.
+
+Transparent. Reference: source/flight.png
