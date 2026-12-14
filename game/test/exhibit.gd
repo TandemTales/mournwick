@@ -50,6 +50,23 @@ func run():
 		averages.append(average)
 		print("Stage %02d mean %.2f  p50 %.2f  p95 %.2f"%[i+1,average,samples[25],samples[48]])
 	averages.sort()
+	# Test both ends of each optional room, including the live return to
+	# the suspended road. These transitions do not load another stage.
+	for id in 24:
+		app._enter((id%8)*4 + id/8)
+		app.game.revealed=true
+		app.game.p=app.game.rune
+		for view in 4:
+			if view in [1,3]:
+				app._cross_arch()
+			if view==2:
+				app.game.p=app.game.exits[1]
+				app.stage.current=null
+			for frame in 5:
+				await RenderingServer.frame_post_draw
+			if app.stage.current!=app.game or app.stage.figures.w!=app.game or app.stage.weather.w!=app.game or absf(app.game.p.x-app.stage.origin-800)>800:
+				errors.append([id,"arch",view])
+	print("Rendered 24 hidden rooms and returns")
 	print("Render check median stage %.2f ms  slowest mean %.2f ms  failures %d"%[averages[16],averages[31],errors.size()])
 	if not errors.is_empty():printerr("FAIL ",errors.slice(0,4))
 	app.sound.silence()

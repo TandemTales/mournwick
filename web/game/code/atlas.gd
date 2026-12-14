@@ -203,6 +203,13 @@ func _panorama():
 	var tag2="Letter recovered" if root.save.data.letters & (1<<ch) else "A letter lies high above the second route."
 	relic(2,Vector2(118,712),39)
 	label(tag2,Vector2(166,721),24,GOLD,IT,0)
+	if not guide_mode and selected < 3:
+		var found = root.save.data.secrets & (1 << (ch + selected * 8))
+		var clue = ["A font lies hidden here.", "Silver chimes hang over the high path.", "Look for a fracture in the stone."][selected]
+		if found:
+			_star(Vector2(118,766))
+			clue = "Hidden font restored" if selected == 0 else "Echo recovered"
+		label(clue,Vector2(166,775),24,AQUA,IT,0)
 	var text=CAPTIONS[ch][selected] if selected<3 else Book.VERSES[ch]
 	glow(Vector2(1156,712),556,INK,.82,.21)
 	label(text,Vector2(1147,721),28,WHITE,IT)
@@ -222,10 +229,10 @@ func _remap():
 		label(map.COLUMNS[j],Vector2(cols[j],162),21,GOLD if j<3 else AQUA,BIG)
 	line(Vector2(166,183),Vector2(1460,183),Color(GOLD,.61),1.4)
 	for i in map.ACTIONS.size():
-		var y=224+i*45
+		var y=213+i*38
 		var hot=root.focus==i
 		if hot:
-			draw_rect(Rect2(152,y-31,1310,44),Color(GOLD,.077))
+			draw_rect(Rect2(152,y-29,1310,37),Color(GOLD,.077))
 			jewel(Vector2(164,y-9),7.5,GOLD)
 		label(map.LABELS[i],Vector2(188,y),26,GOLD if hot else WHITE,TEXT,0)
 		for j in cols.size():
@@ -233,15 +240,15 @@ func _remap():
 			var c=GOLD if j<3 else AQUA
 			var key=map.text(i,j)
 			if sel:
-				draw_rect(Rect2(cols[j]-84,y-30,168,40),Color(c,.15))
-				draw_rect(Rect2(cols[j]-84,y-30,168,40),Color(c,.85),false,1.2)
+				draw_rect(Rect2(cols[j]-84,y-28,168,36),Color(c,.15))
+				draw_rect(Rect2(cols[j]-84,y-28,168,36),Color(c,.85),false,1.2)
 			if sel and root.listening:
 				key="…"
 			label(key,Vector2(cols[j],y),24 if key.length()<=10 else 19,c if sel else Color(WHITE,.44 if key=="—" else .95),TEXT)
-			root.targets.append([Rect2(cols[j]-95,y-33,190,44),i,j])
-	line(Vector2(166,654),Vector2(1460,654),Color(GOLD,.61),1.4)
-	for i in [10,11]:
-		var y=703+46*(i-10)
+			root.targets.append([Rect2(cols[j]-95,y-29,190,37),i,j])
+	line(Vector2(166,657),Vector2(1460,657),Color(GOLD,.61),1.4)
+	for i in range(map.ACTIONS.size(),root.menu.size()):
+		var y=703+46*(i-map.ACTIONS.size())
 		var hot=root.focus==i
 		label(root.menu[i],Vector2(800,y),25,GOLD if hot else WHITE,BIG)
 		root.targets.append([Rect2(549,y-34,502,44),i,-1])

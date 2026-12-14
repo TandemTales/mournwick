@@ -92,6 +92,17 @@ func _cast_light():
 					line(a+dir*s.r,a+dir*(s.r+27+k*25),Color(AMBER,.58),2.)
 			continue
 		if s.friendly:
+			if s.kind=="wisp":
+				var tint=Color("8bbfff")
+				_danger_trail(a,s,tint)
+				glow(a,108,tint,0.94)
+				for i in 3:
+					var angle=i*TAU/3+t*7
+					var p=a+Vector2.RIGHT.rotated(angle)*25
+					draw_arc(a,25,angle-1.35,angle,16,tint,1.8,true)
+					jewel(p,5,WHITE)
+				jewel(a,19,WHITE,0.48)
+				continue
 			_danger_trail(a,s,AQUA)
 			glow(a,s.r*5,AQUA,.87)
 			jewel(a,s.r*1.3,WHITE)

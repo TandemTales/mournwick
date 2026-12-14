@@ -84,6 +84,8 @@ func _draw():
 	veil.set_shader_parameter("tint",mist.lerp(lit,[.12,.59,.0,.83,.48,.69,.21,.79][chapter]))
 	veil.set_shader_parameter("slant",[.36,-.31,.48,-.42,.32,-.52,.37,-.35][chapter])
 	_background()
+	if w.hidden_room:
+		_rose_window()
 	_decor()
 	plume_index=0
 	for f in w.pads:
@@ -217,13 +219,141 @@ func _decor():
 			_tomb(base+Vector2(f.w*0.52,5),258,0,Color("647082"),1 if j%3 else -1)
 		else:
 			_tomb(base+Vector2(f.w*0.24,3),128,1,Color("767989"))
-	if not w.arena and cam.x>w.width-2080:
+	if w.hidden_room:
+		for exit in w.exits:
+			_arch(exit-cam)
+	elif w.rune != Vector2.INF and absf(w.rune.x-cam.x-800)<1000:
+		if w.revealed:
+			_arch(w.rune-cam)
+		else:
+			_landmark(w.rune-cam)
+	if not w.hidden_room and not w.arena and cam.x>w.width-2080:
 		var p=Vector2(w.width-138,w.pads[w.road_count-1].y)-cam
 		glow(p-Vector2(0,100),203,lit,0.35,1.51)
 		image("gate",Rect2(p-Vector2(214,557),Vector2(428,564)))
 		for d in [-1,1]:
 			glow(p+Vector2(d*131,-248),124,AMBER,0.55)
 		jewel(p-Vector2(0,149+8*sin(t*4)),14,GOLD)
+
+func _landmark(base: Vector2):
+	if w.index % 4 == 1:
+		var top = base - Vector2(0,w.Hollows.CHIME_HEIGHT)
+		line(Vector2(top.x,-5),top,Color("362a36"),3)
+		line(top-Vector2(25,20),top+Vector2(25,-20),GOLD,3)
+		for j in range(-1,2):
+			var tip = top+Vector2(j*19,24-abs(j)*15+4*sin(t*2+j))
+			line(top+Vector2(j*19,-20),tip,INK,8)
+			line(top+Vector2(j*19,-20),tip,Color("bdd6df"),4)
+			jewel(tip,6,GOLD)
+		glow(top,71,AQUA,0.24+0.11*sin(t*3))
+		return
+	if w.index % 4 == 2:
+		var edge = base - Vector2(0,7)
+		line(edge-Vector2(55,0),edge+Vector2(55,0),INK,15)
+		for side in [-1,1]:
+			line(edge+Vector2(side*12,-5),edge+Vector2(side*52,-5),GOLD,2)
+		var crack = PackedVector2Array([edge+Vector2(10,-17),edge+Vector2(-5,-6),edge+Vector2(4,-4),edge+Vector2(-9,6)])
+		draw_polyline(crack,INK,8,true)
+		draw_polyline(crack,AQUA,3,true)
+		for j in 4:
+			var f = fposmod(t*0.6+j*0.25,1.0)
+			jewel(edge+Vector2(11*sin(j*5+t),-12-57*f),4*(1-f),GOLD)
+		return
+	# The grave on the Salt Road and the loft above the span are already
+	# part of the scenery. Use local materials for the other districts.
+	match chapter:
+		1:
+			var fruit = base - Vector2(0,w.Hollows.FRUIT_HEIGHT)
+			var stem = fruit + Vector2(5,-22)
+			line(Vector2(stem.x-18,-4),stem,Color("443331"),4)
+			line(stem,fruit,Color("493630"),3)
+			line(stem,stem+Vector2(13,6),Color("778251"),6)
+			draw_circle(fruit-Vector2(0,6),7,Color("b99359"),true,-1,true)
+			draw_circle(fruit+Vector2(0,3),11,Color("bf995e"),true,-1,true)
+			draw_circle(fruit-Vector2(4,2),5,Color("e7c481"),true,-1,true)
+		2:
+			_shelf(base+Vector2(0,4),148,1,Color("798da6"))
+			relic(3,base-Vector2(0,159),48,Color("66889f"))
+		3:
+			var edge = base-Vector2(0,8)
+			line(edge-Vector2(47,0),edge+Vector2(47,0),Color("573835"),17)
+			for side in [-1,1]:
+				line(edge+Vector2(side*6,-7),edge+Vector2(side*46,-7),Color("bf8150"),2)
+				draw_circle(edge+Vector2(side*38,0),3,Color("916449"))
+			draw_polyline(PackedVector2Array([edge+Vector2(5,-9),edge-Vector2(4,0),edge+Vector2(2,7)]),INK,4,true)
+		4:
+			for i in range(-2,3):
+				_ornament(base+Vector2(i*24,6),151-abs(i)*27,2,Color("877794"))
+		5:
+			var center = base-Vector2(0,73)
+			_machine(0,center,158,t*0.13,Color("988879"))
+			draw_circle(center,44,Color("211d24"),true,-1,true)
+			ring(center,44,Color("bc9867"),2)
+			for i in 12:
+				var dir = Vector2.UP.rotated(i*TAU/12)
+				line(center+dir*36,center+dir*41,GOLD,2)
+			line(center,center+Vector2.UP.rotated(TAU*w.entrance.elapsed/w.Hollows.TURN)*34,GOLD,3)
+		7:
+			_chain(Vector2(base.x,-8),base-Vector2(0,115),9,Color("432e30"))
+			relic(0,base-Vector2(0,101),62,Color("9a7278"),-0.12)
+
+func _rose_window():
+	# Use the district painting as the light behind a wheel of leaded glass.
+	draw_rect(FULL,Color("090d29",0.48))
+	var c = Vector2(800+(w.width*0.5-origin-800)*0.24,330)
+	glow(c,550,AQUA,0.27)
+	var rim = Color(GOLD,0.44)
+	var count = 8+chapter*2+w.index%4
+	for radius in [88,105,257,279,293]:
+		ring(c,radius,Color(INK,0.75),8)
+		ring(c,radius,rim,1.6)
+	for j in count:
+		var dir = Vector2.UP.rotated(TAU*j/count)
+		var petal = PackedVector2Array()
+		for i in 33:
+			var a = TAU*i/32
+			petal.append(c+dir*(181+76*cos(a))+dir.orthogonal()*sin(a)*412/count)
+		draw_colored_polygon(petal, Color(mist if j%2 else lit,0.2))
+		draw_polyline(petal,Color(INK,0.79),7,true)
+		draw_polyline(petal,rim,1.4,true)
+		jewel(c+dir*286,8,GOLD)
+		glow(c+dir*181,62,lit,0.19)
+	for j in 8:
+		var at = c+Vector2.UP.rotated(TAU*j/8)*95
+		var found = w.magic.secrets & (1 << (j + 8 * (w.index % 4)))
+		jewel(at,10,AQUA if found else GOLD)
+		if not found:
+			jewel(at,7,INK)
+	glow(c,132,INK,0.88)
+	relic(0,c,106,Color("cddef4"),sin(t*1.3)*0.1)
+	for j in 52:
+		var at = c+Vector2(sin(j*74+t*0.51)*351,344-fposmod(t*58+j*139,678))
+		jewel(at,2.8,Color(AQUA,0.65))
+		glow(at,19,AQUA,0.36)
+
+func _arch(base):
+	if absf(base.x-800)>984:
+		return
+	var c = base-Vector2(0,93)
+	glow(c,164,INK,0.95,1.5)
+	image("gate",Rect2(base-Vector2(110,284),Vector2(220,290)),Color("b9c8e4"))
+	glow(c,81,AQUA,0.48+sin(t*2)*0.09,1.65)
+	for d in [-1,1]:
+		var curve = PackedVector2Array([base+Vector2(d*42,0),c+Vector2(d*42,-6)])
+		for j in 16:
+			var a = j*PI/30
+			curve.append(c+Vector2(d*42*cos(a),-6-72*sin(a)))
+		draw_polyline(curve,Color(AQUA,0.83),1.8,true)
+		jewel(c+Vector2(d*42,-6),6,GOLD)
+	for i in 12:
+		var u = fposmod(t*0.48+i*0.231,1.0)
+		var p = base+Vector2(32*sin(i*12.5+t*2)*sin(u*PI),-154*u)
+		jewel(p,4.5,Color(WHITE,sin(u*PI)))
+		glow(p,22,AQUA,0.47)
+	var tip = c-Vector2(0,95+sin(t*3)*4)
+	jewel(tip,14,GOLD)
+	jewel(tip,10,INK)
+	jewel(tip,6,AQUA)
 
 func _platform(f):
 	var x=f.x-cam.x
@@ -290,8 +420,26 @@ func _objects():
 			continue
 		if i.used:
 			continue
-		at.y += sin(t*3.4+i.p.x)*7
+		at.y += sin(t*3.4+i.phase)*7
 		match i.kind:
+			"echo":
+				glow(at,156,GOLD,0.66)
+				for j in 3:
+					var phase = fposmod(t*0.56+j/3.0,1.0)
+					ring(at,22+phase*54,Color(AQUA,1-phase),2)
+				relic(0,at,53,WHITE,0.21*sin(t*3))
+			"font":
+				var peak = at-Vector2(0,32)
+				_tomb(i.p-cam+Vector2(0,83),81,2,Color("c2dae8"))
+				glow(peak,152,AQUA,0.78)
+				for j in 3:
+					var a = t*1.7+j*TAU/3
+					draw_arc(peak,45,a,a+1.55,24,WHITE,1.9,true)
+					jewel(peak+Vector2.RIGHT.rotated(a)*45,7,GOLD)
+				jewel(peak,34,INK,0.54)
+				jewel(peak,30,AQUA,0.54)
+				jewel(peak,22,Color("4569be"),0.49)
+				jewel(peak,15,WHITE,0.39)
 			"letter":
 				glow(at,102,GOLD,0.62)
 				ring(at,41,Color(GOLD,0.69))
@@ -322,13 +470,13 @@ func _objects():
 		var linked=w.hook==i
 		var color=AQUA if linked else GOLD
 		glow(at,164,color,.35+.38*near)
-		relic(0,at,104,Color.WHITE,-w.angle*.53 if linked else 0.1*sin(t*2))
-		ring(at+Vector2(0,56),19,GOLD,5)
-		glow(at+Vector2(0,52),56,color,0.85)
+		relic(0,at,104,Color.WHITE,w.bell_angle(i))
+		ring(at+w.LOOP,w.LOOP_RADIUS,GOLD,5)
+		glow(at+w.LOOP,56,color,0.85)
 		if near>0:
 			for j in 3:
 				var alpha=t*1.3+TAU*j/3
-				draw_arc(at+Vector2(0,56),44+7*sin(t*4),alpha,alpha+1.17,22,Color(color,.81*near),2,true)
+				draw_arc(at+w.LOOP,44+7*sin(t*4),alpha,alpha+1.17,22,Color(color,.81*near),2,true)
 
 func _hazard(h):
 	var at = h.at-cam

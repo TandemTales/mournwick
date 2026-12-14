@@ -192,7 +192,7 @@ func _process(dt):
 		if state=="music" and album.slot>=0:
 			headline=Record.SIDES[album.slot][1]
 		elif state in ["play","pause","dead","watch","trial","passage","clear"] and game!=null:
-			headline=Book.title(game.index)
+			headline=game.Hollows.NAMES[game.secret_id] if game.hidden_room else Book.title(game.index)
 		elif state=="title" and panel=="routes":
 			headline=Book.REGIONS[chapter_choice][0]
 		var signature=view+headline

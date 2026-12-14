@@ -22,7 +22,8 @@ const CUES = {
 	"reflect":"Strike sparks with a gold ring to send them back",
 	"chase":"The thorns are closing in    ·    Keep moving",
 	"move":"A  D    or    ←  →     Move",
-	"attack":"Hold  X  to strike",
+	"attack":"Stop and hold {down} + {strike} to whip the hound",
+	"spider":"Hold {down} + {strike} to hit spiders low, or jump and strike down",
 	"jump":"Hold  Space  to leap",
 	"aim":"Strike the lantern   ·   Aim with movement",
 	"air":"Jump and strike   ·   Hold a direction to aim",
@@ -31,9 +32,9 @@ const CUES = {
 	"pulse":"V   ·   Spend three sparks to sound the peal",
 	"letter":"Look for a letter above the broken arches",
 	"thorn":"Jump over the thorns or dash through",
-	"hook":"Run and hold Jump through the whole swing",
-	"hook2":"Hold Jump to catch the bell and swing across",
-	"swing_help":"Hold Space from the edge until the bell releases you",
+	"hook":"Hold Space to jump, then aim up and forward + {strike} to whip the bell",
+	"hook2":"Whip the bell in midair   ·   Hold Space through the swing",
+	"swing_help":"Hold Space and hit the bell with {strike}   ·   Aim diagonally up near the top of your jump",
 	"high_jump":"Run to the edge and hold Space for a higher jump",
 	"grate":"Jump left from this grate to reach the heart",
 	"boss":"The Ferryman waits beyond the gate"
@@ -76,7 +77,7 @@ func _draw():
 		return
 	if root.hidden_hud or w==null:
 		return
-	glow(Vector2(116,57),401,INK,0.82,0.44)
+	glow(Vector2(158,79),440,INK,0.94,0.53)
 	relic(1,Vector2(72,65),67)
 	for i in w.max_hp:
 		var p=Vector2(124+i*23,56)
@@ -96,11 +97,13 @@ func _draw():
 	elif w.charge>=3:
 		glow(Vector2(70,65),61,AQUA,0.17+0.06*sin(t*4))
 	if w.chain>=3:
-		label(str(w.chain)+"   hits",Vector2(115,124),20,Color(GOLD,minf(1,w.combo*1.6)),IT,0)
+		label(str(w.chain)+"   hits",Vector2(303,91),20,Color(GOLD,minf(1,w.combo*1.6)),IT,0)
+	if root.state!="watch":
+		_magic_status(w)
 	if not w.arena:
 		glow(Vector2(1425,42),334,INK,0.60,0.45)
-		label(Book.title(w.index),Vector2(1540,64),29,WHITE,BIG,1.0)
-		label(Book.REGIONS[w.chapter][0],Vector2(1540,94),22,GOLD,IT,1.0)
+		label(w.Hollows.NAMES[w.secret_id] if w.hidden_room else Book.title(w.index),Vector2(1540,64),29,WHITE,BIG,1.0)
+		label("Hidden room" if w.hidden_room else Book.REGIONS[w.chapter][0],Vector2(1540,94),22,GOLD,IT,1.0)
 	elif root.vigil and root.guide.suspended.is_empty():
 		label("The Vigil     "+str(w.chapter+1)+" / 8",Vector2(1540,64),28,WHITE,BIG,1.0)
 		label(root.formatted_time(root.vigil_seconds),Vector2(1540,96),24,GOLD,TEXT,1.0)
@@ -129,7 +132,7 @@ func _draw():
 			glow(Vector2(800,220),487,INK,.83*a,.29)
 			_filigree(Vector2(800,172),171,a)
 			label("The bell is silent",Vector2(800,237),42,Color(WHITE,a))
-			if w.hp==w.max_hp:
+			if w.hurt_count==0:
 				label("Untouched",Vector2(800,285),29,Color(GOLD,a),IT)
 		if w.time<2.8:
 			var alpha=clampf(2.5*(2.8-w.time),0,1)
@@ -150,7 +153,8 @@ func _draw():
 		var pad=root.pad_mode
 		var move=map.button_name(0,pad)+"  "+map.button_name(1,pad)
 		hint=hint.replace("A  D    or    ←  →",move)
-		hint=hint.replace("  X  ","  "+map.button_name(5,pad)+"  ")
+		hint=hint.replace("{strike}",map.button_name(5,pad))
+		hint=hint.replace("{down}",map.button_name(3,pad))
 		hint=hint.replace("Space",map.button_name(4,pad)).replace("Shift",map.button_name(6,pad))
 		hint=hint.replace("V   ·",map.button_name(7,pad)+"   ·")
 		if not root.save.options.hints:
@@ -164,6 +168,10 @@ func _draw():
 					hint=CUES[gate.kind]
 		if root.toast_time>0:
 			hint=root.toast
+		if w.hidden_room and hint=="":
+			hint=w.Hollows.VERSES[w.secret_id] if w.has_secret() else ("Seek the hidden font" if w.secret_id < 8 else "Follow the echo")
+		if w.near_arch():
+			hint=map.button_name(2,pad)+"    "+("Return to "+Book.title(w.index) if w.hidden_room else "Enter hidden room")
 		if hint!="" and root.state not in ["watch","trial"]:
 			glow(Vector2(800,823),594,INK,0.99,0.15)
 			label(hint,Vector2(800,832),28,WHITE,TEXT)
@@ -197,6 +205,47 @@ func _draw():
 	label("A    Continue       B    Main menu" if root.pad_mode else "Enter    Continue       Esc    Main menu",Vector2(800,627),23,GOLD)
 
 
+func _magic_status(w):
+	var m = w.magic
+	var entry = m.SPELLS[m.selected]
+	var blue = Color("9ecbff")
+	var keys = root.save.bindings
+	var cast_key = keys.button_name(10, root.pad_mode)
+	var ready = m.mana >= entry.cost and m.cooldown <= 0
+	var tint = Color(entry.ink) if ready else Color("959bad")
+	var icon = Vector2(72, 133)
+	glow(icon, 62, tint, 0.21 if ready else 0.06)
+	ring(icon, 24, Color(tint, 0.61), 1.5)
+	_sigil(m.selected, icon, 16, tint)
+	if m.cooldown > 0:
+		draw_arc(icon, 27, -PI/2, -PI/2+TAU*m.cooldown/(0.55 if m.selected==m.WISP else 1.15), 48, WHITE, 2.2, true)
+	var line_from = Vector2(114,110)
+	var length = 158.0
+	line(line_from, line_from+Vector2.RIGHT*length, INK, 11)
+	line(line_from, line_from+Vector2.RIGHT*length, Color("334160"), 7)
+	var end = line_from + Vector2.RIGHT * length * m.mana / m.capacity()
+	line(line_from, end, Color("6095ef"), 7)
+	line(line_from-Vector2(0,2), end-Vector2(0,2), blue, 2)
+	jewel(end, 6, blue)
+	label("%d / %d MP" % [int(m.mana),m.capacity()], Vector2(287,117), 20, blue, TEXT, 0)
+	label("%s     %s   ·   %d MP" % [cast_key,entry.title,entry.cost], Vector2(114,145), 22, tint, TEXT, 0)
+	var lv = m.level()
+	var xp = "%d / %d XP" % [m.xp,m.LEVELS[lv]] if lv < m.LEVELS.size() else "%d XP   ·   MAX" % m.xp
+	label("Lv %d     %s" % [lv,xp], Vector2(114,174), 20, GOLD, TEXT, 0)
+	if m.gain_time > 0:
+		label("+%d XP" % m.gain, Vector2(345,174-8*(1.25-m.gain_time)), 21, Color(WHITE,minf(1,m.gain_time*3)), IT, 0)
+	if m.feedback_time > 0:
+		label(m.feedback, Vector2(114,203), 22, WHITE, IT, 0)
+	if m.notice_time > 0 and root.state=="play":
+		var a = minf(1, m.notice_time*2)
+		glow(Vector2(800,74), 415, INK, 0.91*a, 0.25)
+		var size = 25 if TEXT.get_string_size(m.notice,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x < 755 else 21
+		label(m.notice, Vector2(800,66), size, Color(GOLD,a), TEXT)
+		var bonus = "+%d max mana" % m.mana_bonus
+		if lv == m.LEVELS.size() and m.mana_bonus >= 4:
+			bonus += "   ·   Faster recovery"
+		label(bonus+"       "+keys.button_name(11,root.pad_mode)+"    Next spell", Vector2(800,98), 21, Color(WHITE,a), IT)
+
 func _backdrop():
 	var a=0.5+0.5*sin(t*0.12)
 	image("cover",Rect2(-7-a*11,-5-a*4,1620+a*14,912+a*8))
@@ -223,6 +272,9 @@ func _filigree(at: Vector2, wide: float, a=1.0):
 
 func _menu():
 	var p=root.panel
+	if p=="spellbook":
+		_spellbook()
+		return
 	if p=="bindings":
 		_remap()
 		return
@@ -304,9 +356,9 @@ func _menu():
 		elif p=="pause":
 			if root.focus_pause:
 				label("The game window lost focus",Vector2(800,242),25,AQUA,IT)
-			if root.practice():
-				spacing=54
-			label(Book.title(root.game.index)+"     ·     "+root.DIFFICULTIES[root.save.data.difficulty],Vector2(800,749),25,GOLD,IT)
+			spacing=50 if root.practice() else 57
+			var place=root.game.Hollows.NAMES[root.game.secret_id] if root.game.hidden_room else Book.title(root.game.index)
+			label(place+"     ·     "+root.DIFFICULTIES[root.save.data.difficulty],Vector2(800,761),25,GOLD,IT)
 		elif p=="guides":
 			first_y=344
 			spacing=61
@@ -348,6 +400,97 @@ func _menu():
 	if root.save.error:
 		label("Could not save progress",Vector2(800,816),21,RED,TEXT)
 
+func _sigil(id, at, r, color):
+	var m = root.game.magic
+	var width = maxf(1.6, r*0.075)
+	match id:
+		m.WISP:
+			jewel(at, r*0.86, color, 0.46)
+			jewel(at, r*0.51, INK, 0.4)
+			for j in 2:
+				draw_arc(at,r,PI*j+0.12,PI*j+1.97,22,color,width,true)
+		m.MEND:
+			for i in 4:
+				var dir = Vector2.UP.rotated(i*PI/2)
+				line(at,at+dir*r,color,width*1.5)
+				jewel(at+dir*r*0.72,r*0.25,color,1.0)
+			jewel(at, r*0.28, WHITE)
+		m.WARD:
+			var path = PackedVector2Array()
+			for p in [Vector2(0,-1),Vector2(0.85,-0.55),Vector2(0.66,0.4),Vector2(0,1),Vector2(-0.66,0.4),Vector2(-0.85,-0.55),Vector2(0,-1)]:
+				path.append(at+p*r)
+			draw_polyline(path,color,width,true)
+			jewel(at,r*0.55,color)
+		m.STARS:
+			jewel(at,r,color,0.27)
+			jewel(at,r*0.23,color,4.4)
+			for d in [-1,1]:
+				jewel(at+Vector2(d,-1)*r*0.65,r*0.21,color)
+		m.WINTER:
+			for j in 6:
+				var dir=Vector2.UP.rotated(j*PI/3)
+				line(at,at+dir*r,color,width)
+				for d in [-1,1]:
+					line(at+dir*r*0.48,at+dir.rotated(d*0.35)*r*0.76,color,width*0.75)
+		m.ROSE:
+			for j in 5:
+				var dir=Vector2.UP.rotated(j*TAU/5)
+				ring(at+dir*r*0.55,r*0.42,color,width*0.85)
+			jewel(at,r*0.36,color)
+
+func _spellbook():
+	var w = root.game
+	var m = w.magic
+	var keys = root.save.bindings
+	var pad = root.pad_mode
+	var focus = root.focus
+	var id = focus if focus < m.SPELLS.size() else m.selected
+	var entry = m.SPELLS[id]
+	var tint = Color(entry.ink)
+	var seal = Vector2(1060,310)
+	draw_rect(FULL, Color(INK,0.73))
+	glow(seal, 578, tint, 0.12, 0.96)
+	label("Spellbook",Vector2(800,99),54)
+	_filigree(Vector2(800,137),268)
+	label("Level %d      ·      %d XP      ·      Mana %d / %d      ·      Hidden fonts %d / 8      ·      Echoes %d / 16" % [m.level(),m.xp,int(m.mana),m.capacity(),m.fonts(),m.echoes()], Vector2(800,193),26,GOLD,TEXT)
+	line(Vector2(742,232),Vector2(742,643),Color(GOLD,0.42))
+	for i in m.SPELLS.size():
+		var pos = Vector2(255,263+69*i)
+		var known = m.learned(i)
+		var color = GOLD if focus==i else (WHITE if known else Color("969ca9"))
+		if focus==i:
+			glow(pos+Vector2(193,0),309,AMBER,0.2,0.2)
+			jewel(pos-Vector2(59,0),9,GOLD)
+		var ink = Color(m.SPELLS[i].ink) if known else color
+		ring(pos,24,Color(ink,0.59))
+		_sigil(i,pos,16,ink)
+		label(root.menu[i],pos+Vector2(45,10),30,color,TEXT,0)
+		var status = "Equipped" if i==m.selected else ("Learned" if known else m.requirement(i))
+		label(status,pos+Vector2(432,8),22,AQUA if i==m.selected else color,IT,1)
+		root.targets.append([Rect2(pos-Vector2(75,33),Vector2(527,66)),i,0])
+	for radius in [55,70,75]:
+		ring(seal,radius,Color(tint,0.44))
+	for i in 12:
+		var axis=Vector2.UP.rotated(i*TAU/12+t*0.12)
+		jewel(seal+axis*70,5.8 if i%3==0 else 2.7,tint)
+	_sigil(id,seal,39,tint)
+	label(entry.title,Vector2(1060,448),39,WHITE)
+	var detail = "Learned" if m.learned(id) else "Requires "+m.requirement(id)
+	label("%d MP     ·     %s" % [entry.cost,detail],Vector2(1060,490),24,tint,TEXT)
+	_text_flow(entry.text,Vector2(1060,542),531,IT,26,35)
+	_filigree(Vector2(800,659),411)
+	if w.has_secret():
+		label(w.Hollows.NAMES[w.secret_id]+("   ·   Font restored" if w.secret_id < 8 else "   ·   Echo recovered"),Vector2(800,706),25,AQUA,IT)
+	var detail_line = w.Hollows.VERSES[w.secret_id] if w.has_secret() else "Defeat foes for XP. Mana returns over time, from lanterns and at shrines."
+	label(detail_line,Vector2(800,747),23,WHITE,TEXT)
+	var back = focus == m.SPELLS.size()
+	label("Back",Vector2(800,804),26,GOLD if back else WHITE)
+	if back:
+		jewel(Vector2(729,795),8,GOLD)
+	root.targets.append([Rect2(670,768,260,51),m.SPELLS.size(),0])
+	var equip = "A    Equip" if pad else "Enter    Equip"
+	label(equip+"          "+keys.button_name(10,pad)+"    Cast          "+keys.button_name(11,pad)+"    Next spell          "+("B" if pad else "Esc")+"    Back",Vector2(800,863),22,GOLD,TEXT)
+
 func _controls():
 	var map=root.save.bindings
 	var movement=""
@@ -357,20 +500,23 @@ func _controls():
 		movement="WASD  or  arrows"
 	var rows=[
 		["Run and aim",movement,"Left stick or D-pad"],
-		["Jump  ·  Hold to swing from bells",map.list(4,false),map.list(4,true)],
-		["Strike  ·  Hold to repeat",map.list(5,false),map.list(5,true)+"  or  right stick"],
+		["Jump  ·  Hold through a swing",map.list(4,false),map.list(4,true)],
+		["Strike  ·  Whip a bell to swing",map.list(5,false),map.list(5,true)+"  or  right stick"],
 		["Dash through danger",map.list(6,false),map.list(6,true)],
 		["Peal  ·  Spend three sparks",map.list(7,false),map.list(7,true)],
+		["Cast spell",map.list(10,false),map.list(10,true)],
+		["Next spell",map.list(11,false),map.list(11,true)],
 		["Drop from a side path","Down + Jump","Down + Jump"],
 		["Return to the last bell",map.list(8,false),map.list(8,true)],
 		["Pause","Esc  /  "+map.list(9,false),map.list(9,true)]
 	]
 	for i in rows.size():
-		var y=274+i*48
+		var y=255+i*41
 		label(rows[i][0],Vector2(295,y),25,WHITE,TEXT,0)
 		label(rows[i][1],Vector2(905,y),25 if rows[i][1].length()<20 else 18,GOLD,TEXT)
 		label(rows[i][2],Vector2(1238,y),25 if rows[i][2].length()<22 else 19,AQUA,TEXT)
-	label("Strike lanterns for sparks. Strike gold-ringed orbs to return them. Aim down in the air to bounce.",Vector2(800,678),25,WHITE,IT)
+	label("Strike lanterns for sparks and mana. Return gold-ringed orbs. Aim down in the air to bounce.",Vector2(800,672),23,WHITE,IT)
+	label("Open the Spellbook from the pause menu to equip a learned spell.",Vector2(800,705),23,AQUA,IT)
 
 func _text_flow(msg: String,point: Vector2,width=910,font=TEXT,pt=31,step=48):
 	var y=point.y
@@ -464,6 +610,9 @@ func _results():
 				var x=423+252*i
 				label(columns[i][0],Vector2(x,437),23,GOLD)
 				label(columns[i][1],Vector2(x,502),41,WHITE,TEXT)
+			var m=preload("res://code/grimoire.gd").new()
+			m.restore(d)
+			label("Level %d      ·      %d XP      ·      Hidden fonts   %d / 8      ·      Echoes   %d / 16" % [m.level(),m.xp,m.fonts(),m.echoes()],Vector2(800,567),26,AQUA,TEXT)
 			label("Practice complete. Your save is unchanged." if root.practice() else "The Vigil is open. Face all eight guardians in a single run.",Vector2(800,635),30,WHITE,IT)
 			if not complete and not root.practice():
 				label("Return through Chapter select to find the other letters.",Vector2(800,692),24,GOLD,TEXT)

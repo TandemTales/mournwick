@@ -2,8 +2,8 @@ extends RefCounted
 
 # Physical keyboard and standardized joypad buttons. Menu controls stay
 # independent so the player can always back out of a binding change.
-const ACTIONS=["left","right","up","down","jump","attack","dash","pulse","retry","pause"]
-const LABELS=["Move left","Move right","Aim up","Aim down","Jump","Strike","Dash","Peal","Return to bell","Pause"]
+const ACTIONS=["left","right","up","down","jump","attack","dash","pulse","retry","pause","cast","cycle"]
+const LABELS=["Move left","Move right","Aim up / Enter arch","Aim down","Jump","Strike","Dash","Peal","Return to bell","Pause","Cast spell","Next spell"]
 const COLUMNS=["Key","Alternate","Extra","Button","Alternate"]
 const BUTTONS=["A","B","X","Y","View","Guide","Menu","LS","RS","LB","RB","D-pad up","D-pad down","D-pad left","D-pad right","Share","Paddle 1","Paddle 2","Paddle 3","Paddle 4","Touchpad"]
 const DEFAULT=[
@@ -12,11 +12,13 @@ const DEFAULT=[
 	[KEY_W,KEY_UP,-1,JOY_BUTTON_DPAD_UP,-1],
 	[KEY_S,KEY_DOWN,-1,JOY_BUTTON_DPAD_DOWN,-1],
 	[KEY_SPACE,KEY_Z,-1,JOY_BUTTON_A,-1],
-	[KEY_X,KEY_J,-1,JOY_BUTTON_X,-1],
+	[KEY_J,-1,-1,JOY_BUTTON_X,-1],
 	[KEY_SHIFT,KEY_C,KEY_K,JOY_BUTTON_B,JOY_BUTTON_RIGHT_SHOULDER],
 	[KEY_V,KEY_L,-1,JOY_BUTTON_Y,-1],
 	[KEY_R,-1,-1,JOY_BUTTON_BACK,-1],
-	[KEY_P,-1,-1,JOY_BUTTON_START,-1]
+	[KEY_P,-1,-1,JOY_BUTTON_START,-1],
+	[KEY_F,-1,-1,JOY_BUTTON_LEFT_SHOULDER,-1],
+	[KEY_Q,-1,-1,JOY_BUTTON_RIGHT_STICK,-1]
 ]
 const FORBIDDEN=[KEY_ESCAPE,KEY_F11,KEY_F2,KEY_F3,KEY_ENTER,KEY_KP_ENTER,KEY_META,KEY_ALT,KEY_TAB,KEY_UNKNOWN]
 var codes=DEFAULT.duplicate(true)
@@ -48,6 +50,18 @@ func read(cfg: ConfigFile):
 	var assigned=[{},{}]
 	for i in ACTIONS.size():
 		var row=cfg.get_value("bindings",ACTIONS[i],DEFAULT[i])
+		# A custom mapping from before spellcasting may already use F or LB.
+		if i>=10 and not cfg.has_section_key("bindings",ACTIONS[i]):
+			row=DEFAULT[i].duplicate()
+			for j in [0,3]:
+				var used=assigned[0 if j==0 else 1]
+				if not used.has(row[j]):
+					continue
+				var choices=range(KEY_A,KEY_Z+1) if j==0 else range(JOY_BUTTON_MAX)
+				for code in choices:
+					if allowed(j,code) and not used.has(code):
+						row[j]=code
+						break
 		if not row is Array or row.size()!=COLUMNS.size():
 			return
 		for j in COLUMNS.size():
@@ -63,6 +77,23 @@ func read(cfg: ConfigFile):
 				return
 			assigned[group][k]=true
 		next.append(row.duplicate())
+	# Profiles store even the old defaults. Retire keyboard X without
+	# disturbing other actions, custom strikes or the controller buttons.
+	var strike=next[ACTIONS.find("attack")]
+	for j in 3:
+		if strike[j]==KEY_X:
+			strike[j]=-1
+	if strike[0]==-1:
+		for j in [1,2]:
+			if strike[j]!=-1:
+				strike[0]=strike[j]
+				strike[j]=-1
+				break
+		if strike[0]==-1:
+			for key in [KEY_J]+range(KEY_A,KEY_Z+1)+range(KEY_0,KEY_9+1):
+				if not assigned[0].has(key):
+					strike[0]=key
+					break
 	codes=next
 	reindex()
 
@@ -83,6 +114,8 @@ func assign(row: int,column: int,id: int) -> String:
 	if not allowed(column,id):
 		return "That input is reserved. Choose another."
 	var map=buttons if pad else keyboard
+	if not pad and ((ACTIONS[row]=="attack" and id==KEY_X) or (old==KEY_X and map.get(id)=="attack")):
+		return "Choose a different key for Strike."
 	if map.has(id):
 		var previous=ACTIONS.find(map[id])
 		for j in (range(3,5) if pad else range(3)):

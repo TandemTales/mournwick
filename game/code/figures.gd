@@ -31,6 +31,8 @@ func _draw():
 			_enemy(a)
 	_courier()
 
+const WRAITH_EDGES=[0,443.5,850,1268,1774]
+
 func _sprite(key: String, n: int, at: Vector2, size: float, pivot: Vector2, dir: float, tint: Color=Color.WHITE, rot: float=0):
 	var r=Rect2((n%4)*443.5,(n/4)*443.5,443.5,443.5)
 	if key=="creatures":
@@ -48,7 +50,15 @@ func _sprite(key: String, n: int, at: Vector2, size: float, pivot: Vector2, dir:
 		pivot.y+=17.0/443.5
 	if key=="wings":
 		pivot.y*=443.5/r.size.y
-	piece(key,r,at,Vector2(size,size*r.size.y/443.5),pivot,tint,dir,rot)
+	if key=="guard" and n>=4:
+		# The wraith poses aren't evenly spaced. Keep the original anchor
+		# in sheet pixels when trimming each pose to the transparent gaps.
+		var pose=n-4
+		var anchor=r.position.x+pivot.x*r.size.x
+		r.position.x=WRAITH_EDGES[pose]
+		r.size.x=WRAITH_EDGES[pose+1]-r.position.x
+		pivot.x=(anchor-r.position.x)/r.size.x
+	piece(key,r,at,r.size*(size/443.5),pivot,tint,dir,rot)
 
 func _enemy(a):
 	var at=a.p-cam
@@ -56,6 +66,11 @@ func _enemy(a):
 	if not a.flying and a.kind!="gill" and absf(a.p.y-w.pads[a.pad].y)<18.:
 		glow(at,1.94*a.rx,Color.BLACK,.86,.162)
 	var col=Color(2.9,1.8,1.5) if a.hit>0.07 else Color("dddde9")
+	if a.stun > 0.18:
+		col=Color("82d9ff")
+		glow(c,a.rx*2.8,AQUA,0.39)
+		for j in 5:
+			jewel(c+Vector2(sin(j*4.2)*a.rx,cos(j*2.8+t)*a.ry),9,AQUA,0.31)
 	if a.kind in w.Bestiary.KINDS:
 		w.Bestiary.paint(self,a,at,col)
 		if a.kind=="gill" and a.state!="leap":
@@ -70,7 +85,7 @@ func _enemy(a):
 	if a.kind in w.Bestiary.KINDS:
 		pass
 	elif a.kind=="spider":
-		_sprite("creatures",[0,1,3,1][frame] if a.state!="rush" else 2,at,135,Vector2(0.49,0.8),a.face,col)
+		_sprite("creatures",[0,1,3,1][frame] if a.state!="rush" else 2,at,76,Vector2(0.49,0.8),a.face,col)
 	elif a.kind=="cantor":
 		_sprite("creatures",6 if a.state=="tell" else (7 if a.state=="rush" else 4+int(a.state=="recover")),at,151,Vector2(0.51,0.93),a.face,col)
 	elif a.kind=="knight":
@@ -83,7 +98,7 @@ func _enemy(a):
 		_sprite("wings",frame+(4 if moth else 0),at,116 if moth else 129,Vector2(0.64,0.57),a.face,col)
 	elif a.kind=="hound":
 		var anchor=[Vector2(0.55,0.688),Vector2(0.51,0.801),Vector2(0.54,0.802),Vector2(0.54,0.797)][frame]
-		_sprite("hunger",frame,at,156,anchor,a.face,col)
+		_sprite("hunger",frame,at,96,anchor,a.face,col)
 	else:
 		_sprite("hunger",4+frame,at,157,Vector2(0.50,0.923),a.face,col)
 	if a.state=="tell":
@@ -212,7 +227,7 @@ func _courier():
 		if w.strike>0:
 			_cord(hand)
 		elif w.hook!=-1:
-			var knot=w.rings[w.hook]-cam+Vector2(0,52)
+			var knot=w.rings[w.hook]-cam+w.LOOP
 			line(knot,hand,INK,7)
 			line(knot,hand,GOLD,4.1)
 			for j in 15:
@@ -224,20 +239,14 @@ func _courier():
 	_sprite("courier",6,at,184,Vector2(0.57,0.81),w.dash_face,col)
 
 func _cord(from: Vector2):
-	var u=w.CAST-w.strike
-	var end=w.center()-cam-Vector2(0,13)+w.aim*maxf(80,w.reach())
-	if u<0.055:
-		end=from+Vector2(-83*w.aim_face,76)
-	var n=w.aim.orthogonal()*w.aim_face
-	var points=PackedVector2Array()
-	for k in 31:
-		var f=k/30.0
-		var bend=sin(f*PI)*sin(f*5.2-u*30.0)*(5+54*(1.0-w.reach()/w.REACH))
-		points.append(from.lerp(end,f)+n*bend)
+	var points=Transform2D(0,-cam)*w.whip_points(from+cam)
+	if w.foot<0 and w.striking():
+		points.insert(0,from)
+	var end=points[-1]
 	draw_polyline(points,Color("501c11b4"),8,true)
 	draw_polyline(points,Color("ff8936"),4,true)
 	draw_polyline(points,WHITE,1.7,true)
-	for k in range(0,31,3):
+	for k in range(0,points.size(),3):
 		glow(points[k],25,AMBER,0.31)
 		draw_circle(points[k],2.6,WHITE)
 	glow(end,72,AMBER,0.78)
@@ -261,7 +270,7 @@ func _lights():
 	if w.ringing>0:
 		_lamp(w.center()-cam,544.,-sin(PI*w.ringing/.61)*1.8)
 	if w.strike>0:
-		_lamp(w.center()-cam+w.aim*w.reach(),240.,.85*sin(PI*w.strike/w.CAST))
+		_lamp(w.whip_origin()-cam+w.aim*w.reach(),240.,.85*sin(PI*w.strike/w.CAST))
 	if w.dash>0:
 		_lamp(w.center()-cam-Vector2(w.dash_face*45.,0),198.,-1.32)
 	for h in w.hazards:
@@ -282,7 +291,7 @@ func _lights():
 		if i.kind=="rest":
 			_lamp(i.p-cam-Vector2(0,86),290.,-.95 if i.used else .88)
 		elif not i.used and i.kind=="lamp":
-			_lamp(i.p-cam,229.,.97+.12*sin(t*7.47+i.p.x))
+			_lamp(i.p-cam,229.,.97+.12*sin(t*7.47+i.phase))
 		elif not i.used and i.kind=="heart":
 			_lamp(i.p-cam,159.,.64)
 	lighting.set_shader_parameter("n_lights",lamps.size())

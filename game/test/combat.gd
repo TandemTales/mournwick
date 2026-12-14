@@ -9,7 +9,63 @@ func expect(value,what):
 		failures+=1
 		printerr("FAIL ",what)
 
+func low_encounter(room,side=1):
+	var w=Run.new()
+	w.start(room,1)
+	w.face=side
+	w.p.x=w.actors[0].p.x-side*190
+	return w
+
+func test_low_strikes(room,kind):
+	var tick=1.0/90
+	for side in [-1,1]:
+		var w=low_encounter(room,side)
+		var foe=w.actors[0]
+		for frame in 30:
+			w.step(tick,{"attack":frame==0})
+		expect(foe.kind==kind and foe.hp==foe.max,"standing whip clears "+kind)
+
+		w=low_encounter(room,side)
+		foe=w.actors[0]
+		w.step(tick,{"y":1})
+		w.step(tick,{"y":1,"attack":true})
+		# Release both buttons before the active frames.
+		for frame in 35:
+			w.step(tick,{})
+			expect(w.duck==(w.strike>0),"crouch lasts for the whole swing")
+		expect(foe.hp==foe.max-2 and w.aim==Vector2(side,0),"low horizontal strike hits "+kind)
+
+	var repeat=low_encounter(room)
+	for frame in 56:
+		repeat.step(tick,{"y":1,"attack":true})
+		expect(repeat.duck,"stay low through repeated strikes")
+	expect(repeat.kills==1,"two low strikes defeat a "+kind)
+	repeat.step(tick,{"jump":true})
+	expect(not repeat.duck and repeat.foot<0,"jump releases crouch")
+
+	var air=low_encounter(room)
+	var target=air.actors[0]
+	air.p=target.p-Vector2(0,180)
+	air.foot=-1
+	air.coyote=0
+	for frame in 18:
+		air.step(tick,{"attack":true,"y":1})
+	expect(not air.duck and target.hp==target.max-3 and air.v.y<0,"downward strike bounces off "+kind)
+
+func test_standing_strike():
+	var standing=Run.new()
+	standing.start(0,1)
+	var sailor=standing.actors[1]
+	standing.foot=sailor.pad
+	standing.p=sailor.p-Vector2(190,0)
+	for frame in 16:
+		standing.step(1.0/90,{"attack":true})
+	expect(sailor.kind=="sailor" and sailor.hp==sailor.max-2,"standing whip hits sailors")
+
 func _initialize():
+	test_low_strikes(0,"hound")
+	test_low_strikes(4,"spider")
+	test_standing_strike()
 	var args=OS.get_cmdline_user_args()
 	var n=8 if args.is_empty() else int(args[0])
 	var mode=int(args[1]) if args.size()>=2 else 1

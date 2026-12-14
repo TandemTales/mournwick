@@ -29,6 +29,19 @@ func _draw():
 
 func _effects():
 	_cast_light()
+	if w.magic.ward>0:
+		var center=w.center()-cam
+		var tint=Color("e6bdff")
+		var a=minf(1.0,w.magic.ward*2)
+		glow(center,107,tint,0.11*a)
+		ring(center,79,Color(tint,0.32*a),1.4)
+		draw_arc(center,84,-PI/2,-PI/2+TAU*w.magic.ward/8,64,Color(tint,0.91*a),2.7,true)
+		for j in 8:
+			var angle=j*TAU/8+t*0.7
+			var point=center+Vector2.RIGHT.rotated(angle)*79
+			jewel(point,7,Color(WHITE,a))
+			draw_arc(center,74,angle+0.08,angle+0.68,12,Color(tint,0.6*a),1.5,true)
+			glow(point,32,tint,0.4*a)
 	if w.ringing>.11 and w.ringing<.594:
 		var f=clampf((.61-w.ringing)/.5,0.,1.)
 		var center=w.center()-cam
@@ -48,6 +61,33 @@ func _effects():
 		var f=q.age/q.duration
 		var at=q.p-cam
 		match q.kind:
+			"star":
+				var alpha=1.0-f
+				line(Vector2(at.x,0),at,Color(q.color,0.28*alpha),q.size*0.93*alpha)
+				line(Vector2(at.x,0),at,Color(WHITE,alpha),q.size*0.19*alpha)
+				glow(at,198,q.color,alpha)
+				jewel(at,110*alpha,WHITE,0.19)
+				jewel(at,14*alpha,WHITE,5.1)
+			"mend":
+				for i in 7:
+					var point=at+Vector2(sin(i*5.1+f*3)*61,67-155*f+i*4)
+					line(point-Vector2(0,10),point+Vector2(0,10),Color(q.color,1-f),3.5)
+					line(point-Vector2(7,0),point+Vector2(7,0),Color(q.color,1-f),3.5)
+					glow(point,47,q.color,0.69*(1-f))
+			"frost","bloom":
+				var bloom=q.kind=="bloom"
+				var radius=q.size*(1.0-f if bloom else 1.-pow(1.-f,3))
+				for i in 32:
+					var angle=TAU*i/32.+f*0.7
+					var ray=Vector2.RIGHT.rotated(angle)
+					var point=at+ray*radius
+					var col=Color(q.color,sin(PI*f))
+					line(point,point-ray*46,col,2.5)
+					for d in [-1,1]:
+						line(point-ray*29,point-ray.rotated(d*1.22)*16,col,2.1)
+					glow(point,81,q.color,0.31*col.a)
+					if bloom:
+						draw_arc(point,31,angle-PI/2,angle+PI/2,14,col,2.4,true)
 			"spark":
 				glow(at,q.size*5,q.color,(1.0-f)*0.42)
 				line(at,at-q.v*0.038,Color(q.color,1-f),q.size)

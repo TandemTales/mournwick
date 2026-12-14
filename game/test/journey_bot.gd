@@ -19,6 +19,14 @@ func act(w):
 		latched=true
 	if w.time>0 and w.inv>1.3 and w.p==w.respawn:
 		covered=w.respawn_pad
+	# Demonstrate low strikes before a hound or spider can rush past, including at seals.
+	if w.foot>=0:
+		for a in w.actors:
+			if a.kind in ["hound","spider"] and a.pad==w.foot and absf(a.p.x-w.p.x)<300:
+				var toward=signf(a.p.x-w.p.x)
+				if toward!=0 and w.face!=toward:
+					return {"x":toward}
+				return {"y":1,"attack":true}
 	var action={"x":1, "attack":true}
 	var gate_target = null
 	for g in w.locks:
@@ -71,16 +79,20 @@ func act(w):
 	if covered<w.road_count-1:
 		var next=w.pads[covered+1]
 		var gap=next.x-(pad.x+pad.w)
+		var bell=next.origin.x-(pad.origin.x+pad.w)>=480
 		if left<45:
 			action.jump=true
 			action.attack=false
+			if bell and w.foot<0 and not latched and w.airborne>=0.26:
+				action.y=-1
+				action.attack=true
 		if left<209 and left>44 and w.foot>=0:
 			action.attack=false
 			action.dash=false
-		if w.foot<0 and not latched and gap<480 and not dashed and gap>234 and w.airborne>=0.32:
+		if w.foot<0 and not latched and not bell and not dashed and gap>234 and w.airborne>=0.32:
 			dashed=true
 			action.dash=true
-		if w.foot<0 and not latched and gap<480 and not dashed and w.v.y>61 and w.p.x<next.x-80:
+		if w.foot<0 and not latched and not bell and not dashed and w.v.y>61 and w.p.x<next.x-80:
 			action.dash=true
 			dashed=true
 	return action

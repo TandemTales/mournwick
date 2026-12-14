@@ -7,7 +7,7 @@ const Book = preload("res://code/chronicle.gd")
 const Sound = preload("res://code/sound.gd")
 const Profile = preload("res://code/profile.gd")
 const LIMIT = 32
-const BUILD = "011"
+const BUILD = "014"
 const SETTINGS = ["music","fx","ambience","motion","hints","fullscreen","auto_pause"]
 const FOCUS_GRACE=0.55
 var focus_wait=-1.0
@@ -15,6 +15,7 @@ var focus_pause=false
 const DIFFICULTIES = ["Pilgrim","Courier","Penitent"]
 var save = Profile.new()
 var game
+var road
 var stage
 var hud
 var sound
@@ -171,6 +172,30 @@ func _preview(which):
 			_set_state(which)
 	elif game!=null:
 		match which:
+			"spellbook","font","crypt","arch","ward","wisp","stars","winter","mend","rose":
+				var m = game.magic
+				if which == "arch":
+					game.revealed = true
+					game.p = game.rune - Vector2(91,0)
+				elif which in ["crypt","font"]:
+					_cross_arch()
+					if which == "font":
+						game.p = Vector2(game.pads[-1].x+34,game.pads[-1].y)
+						game.foot = game.pads[-1].id
+				elif which == "spellbook":
+					m.xp = 180
+					m.secrets = 1
+					_pause()
+					_open("spellbook",2)
+				else:
+					m.xp = 655
+					m.secrets = 15
+					m.mana = m.capacity()
+					m.selected = ["wisp","mend","ward","stars","winter","rose"].find(which)
+					game.p.x = 729
+					game.hp -= 2
+					for i in 20:
+						game.step(1./90,{"cast":true})
 			"peal":
 				game.p=Vector2(788,game.pads[0].y)
 				game.charge=5
@@ -258,6 +283,7 @@ func _refresh_pad():
 	pad=-1 if pads.is_empty() else pads[0]
 
 func _title():
+	road = null
 	practice_midpoint=-1
 	guide.active=false
 	if practice():
@@ -273,10 +299,22 @@ func _title():
 	sound.change("ambience","rain")
 
 func _enter(n: int, resume: int = 0):
+	road = null
 	n=clampi(n,0,LIMIT-1)
 	if not vigil:
 		save.data.at_ending=false
+	var previous = game
 	game=Journey.new()
+	game.magic.restore(save.data)
+	game.magic.earning = not vigil
+	if previous and previous.result=="clear":
+		if vigil and n>3:
+			game.magic.selected = previous.magic.selected
+		elif previous.magic.notice_time > 0 and not previous.arena:
+			# A last-second kill can teach a spell on the way through the gate.
+			game.magic.notice = previous.magic.notice
+			game.magic.notice_time = previous.magic.notice_time
+			game.magic.mana_bonus = previous.magic.mana_bonus
 	if practice() and n==practice_midpoint and n%4!=3:
 		resume=999
 	game.start(n,save.data.difficulty,save.data.letters,resume,save.data.ashes)
@@ -294,6 +332,31 @@ func _enter(n: int, resume: int = 0):
 	toast_time=0.0
 	sound.route(game)
 	_store_game()
+
+func _cross_arch():
+	# Suspend the whole route. Gates, patrols, projectiles and moving floors
+	# resume on the same tick. Only the courier's resources travel with her.
+	if game.hidden_room:
+		road.hp = game.hp
+		road.charge = game.charge
+		road.ashes = game.ashes
+		road.inv = maxf(road.inv, 0.8)
+		game = road
+		road = null
+	else:
+		road = game
+		game = Journey.new()
+		game.magic = road.magic
+		game.start(road.index, road.difficulty, road.letters, 0, road.ashes, true)
+		game.charge = road.charge
+		game.hp = road.hp
+	game.previous = {"enter":true}
+	game.v = Vector2.ZERO
+	game.buffer = 0
+	game.shake = 0
+	game.wave(game.center(), game.MINT, 160, 0.55)
+	toast_time = 0
+	sound.play("link")
 
 func _set_state(to: String):
 	if state=="passage" and to!="passage":
@@ -314,7 +377,10 @@ func _store_game():
 	if game==null or vigil or not guide.suspended.is_empty():
 		return
 	save.data.room=game.index
-	save.data.rest=game.rest_pad
+	save.data.rest=road.rest_pad if game.hidden_room else game.rest_pad
+	save.data.xp=game.magic.xp
+	save.data.secrets=game.magic.secrets
+	save.data.spell=game.magic.selected
 	save.data.letters=game.letters
 	save.data.ashes=game.ashes
 	save.data.unlocked=maxi(save.data.unlocked,game.index)
@@ -356,11 +422,16 @@ func _open(name,index=0):
 					if save.data.at_ending:
 						menu[0]="The ending"
 		"pause":
-			menu=["Resume","Return to bell","Walkthroughs","Letters","How to play","Options","Main menu"]
+			menu=["Resume","Return to bell","Walkthroughs","Spellbook","Letters","How to play","Options","Main menu"]
 			if vigil:
 				menu[1]="Restart the Vigil"
 			if practice():
 				menu.insert(2,"Choose practice stage")
+			if game.hidden_room:
+				menu[menu.find("Walkthroughs")] = "Leave hidden room"
+		"spellbook":
+			menu = game.magic.SPELLS.map(func(s): return s.title)
+			menu.append("Back")
 		"options":
 			menu=["Music","Effects","Ambience","Camera shake & flashes","Guidance","Fullscreen","Pause on focus loss","Custom controls","Back"]
 		"controls":
@@ -444,7 +515,7 @@ func _back():
 		_:
 			var old = panel
 			_open(state)
-			var key={"controls":"How to play","options":"Options","chapters":"Chapter select","letters":"Letters","vigil":"The Vigil"}.get(old,"")
+			var key={"controls":"How to play","options":"Options","chapters":"Chapter select","letters":"Letters","vigil":"The Vigil","spellbook":"Spellbook"}.get(old,"")
 			focus=maxi(0,menu.find(key))
 
 func _begin():
@@ -523,6 +594,14 @@ func _activate(direction=0):
 		_back()
 		return
 	match panel:
+		"spellbook":
+			if game.magic.learned(focus):
+				game.magic.selected = focus
+				game.magic.feedback_time = 0
+				_store_game()
+				_set_state("play")
+			else:
+				sound.play("empty")
 		"bindings":
 			if item=="Restore defaults":
 				save.bindings.defaults()
@@ -578,12 +657,17 @@ func _activate(direction=0):
 				"Chapter select": _open("chapters")
 				"How to play": _open("controls")
 				"Walkthroughs": _watch_list()
+				"Spellbook": _open("spellbook",game.magic.selected)
+				"Leave hidden room":
+					_cross_arch()
+					_set_state("play")
 				"Letters": _open("letters")
 				"Options": _open("options")
 				"Music room": album.begin()
 				"Custom controls": _open("bindings")
 				"Choose practice stage":
 					var where=game.index
+					road=null
 					game=null
 					stage.hide()
 					_set_state("title")
@@ -638,6 +722,8 @@ func _practice_from_half():
 
 func _watch_list():
 	if state=="pause" and panel=="pause":
+		if game.hidden_room:
+			return
 		guide.room=game.index
 	elif practice() and state=="title" and panel=="routes" and focus<4:
 		guide.room=chapter_choice*4+focus
@@ -775,7 +861,7 @@ func _input(e):
 				guide.restore(self,false)
 			elif action=="retry":
 				guide.retry_trial(self)
-			elif action in ["jump","attack","dash","pulse"]:
+			elif action in ["jump","attack","dash","pulse","cast","cycle"]:
 				pending[action]=true
 			return
 		if action=="retry" and (state=="play" or age>.42):
@@ -784,8 +870,10 @@ func _input(e):
 		if state=="play":
 			if code==KEY_ESCAPE or action=="pause":
 				_pause()
-			elif action in ["jump","attack","dash","pulse"]:
+			elif action in ["jump","attack","dash","pulse","cast","cycle"]:
 				pending[action]=true
+			elif action=="up":
+				pending.enter=true
 			return
 	if code==KEY_ESCAPE or button==JOY_BUTTON_START or button==JOY_BUTTON_B or (code==KEY_P and panel=="pause"):
 		_back()
@@ -812,7 +900,10 @@ func controls():
 		"jump":keys.active(4,pad),
 		"attack":keys.active(5,pad),
 		"dash":keys.active(6,pad),
-		"pulse":keys.active(7,pad)
+		"pulse":keys.active(7,pad),
+		"cast":keys.active(10,pad),
+		"cycle":keys.active(11,pad),
+		"enter":keys.active(2,pad) or ay < -0.55
 	}
 	if pad>=0:
 		var aim=Vector2(Input.get_joy_axis(pad,JOY_AXIS_RIGHT_X),Input.get_joy_axis(pad,JOY_AXIS_RIGHT_Y))
@@ -845,7 +936,8 @@ func _retry():
 	if vigil:
 		_begin_vigil()
 	else:
-		_enter(game.index,game.rest_pad)
+		_store_game()
+		_enter(game.index,save.data.rest)
 
 func _begin_vigil():
 	vigil=true
@@ -935,9 +1027,11 @@ func _physics_process(dt):
 	game.step(dt,controls())
 	if not vigil:
 		save.data.kills+=game.kills-before
-	for msg in game.messages:
+	var events=game.messages
+	for msg in events:
 		match msg[0]:
 			"sfx": sound.play(msg[1],msg[2],msg[3])
+			"arch": _cross_arch()
 			"save": _store_game()
 			"letter":
 				page=msg[1]
@@ -945,9 +1039,9 @@ func _physics_process(dt):
 				_store_game()
 				_set_state("letter")
 			"note":
-				toast="Sanctuary  ·  health restored" if msg[1]=="rested" else "The peal needs three sparks"
+				toast="Sanctuary  ·  health and mana restored" if msg[1]=="rested" else "The peal needs three sparks"
 				toast_time=2.0
-	game.messages.clear()
+	events.clear()
 	if game.result!="":
 		if game.result=="dead":
 			if not vigil:
@@ -979,6 +1073,8 @@ func _notification(what):
 			pending.clear()
 
 func _close():
+	if state=="play":
+		_store_game()
 	set_process(false)
 	set_physics_process(false)
 	sound.silence()

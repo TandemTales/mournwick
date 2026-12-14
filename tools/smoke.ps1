@@ -2,7 +2,7 @@ param([Parameter(Mandatory=$true)][string]$Version)
 $ErrorActionPreference="Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 if ($Version -notmatch '^[A-Za-z0-9_-]+$') { throw 'Invalid version name.' }
-$exe=(Resolve-Path -LiteralPath "build/Mournwick-$Version.exe").Path
+$exe=(Resolve-Path -LiteralPath "build/Mournwick.exe").Path
 New-Item -ItemType Directory -Path qa/verify,qa/logs -Force | Out-Null
 $env:APPDATA=(Resolve-Path 'qa/verify').Path
 $env:LOCALAPPDATA=$env:APPDATA
@@ -12,6 +12,9 @@ $tests=@(
     @('bindings','title bindings','vespers','--preview=bindings'),
     @('album','music title','escapement','--preview=music'),
     @('salt','play title','mere','--room=0'),
+    @('spellbook','pause spellbook','orchard','--room=4 --preview=spellbook'),
+    @('crypt','play title','mere','--room=0 --preview=crypt'),
+    @('starfall','play title','mere','--room=0 --preview=stars'),
     @('orrery','play title','escapement','--room=23 --preview=second'),
     @('regent','play title','regent','--room=31 --preview=second'),
     @('watch','watch guides','forge','--preview=watch'),

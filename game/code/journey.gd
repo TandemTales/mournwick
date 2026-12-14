@@ -4,20 +4,36 @@ extends RefCounted
 const Book = preload("res://code/chronicle.gd")
 const Wardens = preload("res://code/wardens.gd")
 const Bestiary = preload("res://code/bestiary.gd")
+const Hollows = preload("res://code/hollows.gd")
+var magic = preload("res://code/grimoire.gd").new()
+var hidden_room = false
+var secret_id = -1
+var rune = Vector2.INF
+var revealed = false
+var entrance
+var exits = []
 
 const RUN = 397.0
 const GRAVITY = 1950.0
 const LEAP = 854.0
 const CAST = 0.322
 const REACH = 260.0
+# Outline of the 104 px hanging bell, in local coordinates. The gold
+# loop below the clapper stays upright as the bell rocks.
+const BELL = [Vector2(0,-50),Vector2(17,-33),Vector2(7,-22),
+	Vector2(7,-12),Vector2(17,-2),Vector2(20,18),Vector2(32,39),
+	Vector2(0,48),Vector2(-32,39),Vector2(-20,18),Vector2(-17,-2),
+	Vector2(-7,-12),Vector2(-7,-22),Vector2(-17,-33)]
+const LOOP = Vector2(0,56)
+const LOOP_RADIUS = 19.0
 const DASH = 0.172
 const GOLD = Color("ffd98b")
 const MINT = Color("9ff9ee")
 const RED = Color("ff6846")
 const BONE = Color("fff1d4")
 const CREATURES = {
-	"hound":[3,43,34], "sailor":[5,35,67], "crow":[2,38,28], "moth":[3,37,28],
-	"cantor":[5,38,63], "knight":[8,44,80], "spider":[4,44,33], "wraith":[5,33,63],
+	"hound":[3,36,22], "sailor":[5,35,67], "crow":[2,38,28], "moth":[3,37,28],
+	"cantor":[5,38,63], "knight":[8,44,80], "spider":[4,30,20], "wraith":[5,33,63],
 	"folio":[3,32,42], "gill":[2,40,32], "scarab":[5,52,42], "gargoyle":[6,55,57]
 }
 var index = 0
@@ -62,6 +78,7 @@ var face = 1.0
 var foot = -1
 var hp = 7
 var max_hp = 7
+var hurt_count = 0
 var charge = 0
 var inv = 0.0
 var flinch = 0.0
@@ -99,7 +116,7 @@ var queued = {}
 var wind = 0.0
 var chase = -1000.0
 
-func start(room: int, mode: int, found: int = 0, resume_at: int = 0, salt: int = 0) -> void:
+func start(room: int, mode: int, found: int = 0, resume_at: int = 0, salt: int = 0, hollow: bool = false) -> void:
 	index = room
 	difficulty = mode
 	letters = found
@@ -108,12 +125,15 @@ func start(room: int, mode: int, found: int = 0, resume_at: int = 0, salt: int =
 	arena = index % 4 == 3
 	seed_value = 29381 + room * 9191
 	random.seed = seed_value
-	var layout = Book.score(room)
+	hidden_room = hollow
+	secret_id = chapter + 8 * (index % 4) if not arena else -1
+	var layout = {"road":Hollows.PATHS[secret_id], "side":[], "cues":[]} if hollow else Book.score(room)
 	cues = layout.cues
 	var end = 0.0
 	for span in layout.road:
 		if span[2] >= 480:
-			var high = minf(pads[-1].y, span[1])
+			# Keep uphill bells within a diagonal lash from the takeoff edge.
+			var high = clampf(span[1],pads[-1].y-60,pads[-1].y)
 			rings.append(Vector2(end + span[2] * 0.5, high - 395))
 		end += span[2]
 		var kind = span[4] if span.size() >= 5 else ("stone" if span[0] >= 505 else "ledge")
@@ -123,6 +143,12 @@ func start(room: int, mode: int, found: int = 0, resume_at: int = 0, salt: int =
 	width = end
 	for span in layout.side:
 		_append_pad(span[0],span[1],span[2],span[3],span[4] if span.size() > 4 else "ledge")
+	if hollow:
+		exits = Hollows.exits(self)
+	elif not arena:
+		rune = Hollows.rune(self)
+		revealed = has_secret()
+		entrance = Hollows.new()
 	_checkpoint(Vector2(216,pads[0].y),0)
 	for item in items:
 		if item.kind == "rest" and item.pad <= resume_at:
@@ -136,8 +162,24 @@ func start(room: int, mode: int, found: int = 0, resume_at: int = 0, salt: int =
 	coyote = 0.113
 	if arena:
 		boss = Wardens.create(chapter, difficulty)
-	if index in [6,10,26,30]:
+	if not hidden_room and index in [6,10,26,30]:
 		chase = maxf(-640, p.x - 1190)
+
+func has_secret() -> bool:
+	return secret_id >= 0 and (magic.secrets & (1 << secret_id)) != 0
+
+func near_arch() -> bool:
+	if foot < 0 or dash > 0 or flinch > 0:
+		return false
+	if hidden_room:
+		return p.distance_to(exits[0]) < 100 or p.distance_to(exits[1]) < 100
+	return revealed and p.distance_to(rune) < 105
+
+func _reveal():
+	revealed = true
+	sound("unseal", rune.x)
+	wave(rune - Vector2(0, 89), MINT, 178, 0.66)
+	spray(rune, MINT, 41, 177, Vector2.UP * 260, 0.82)
 
 func count_letters() -> int:
 	var n = 0
@@ -181,10 +223,14 @@ func _append_pad(x: float, y: float, w: float, contents: String, kind: String) -
 				"clock":u*2.0, "at":point, "live":false, "warn":0.0, "last":false, "high":0.0})
 		elif name == "letter" and letters & (1<<chapter):
 			continue
+		elif name in ["font","echo"] and has_secret():
+			continue
 		else:
 			var h = {"lamp":120,"rest":0,"letter":81}.get(name,80)
 			point.y -= extra if extra > 0.0 else h
-			items.append({"kind":name,"p":point,"pad":id,"used":false,"last":-1,"timer":0.0,"pitch":note_index})
+			# Keep bobbing and lantern flicker independent of platform travel.
+			items.append({"kind":name,"p":point,"pad":id,"phase":point.x,
+				"used":false,"last":-1,"timer":0.0,"pitch":note_index})
 			if name=="bell":
 				note_index+=1
 
@@ -235,7 +281,7 @@ func step(dt: float, input: Dictionary) -> void:
 		buffer = 0.135
 	if stop > 0.0:
 		# Short button taps during a hit still take effect on the next live tick.
-		for action in ["dash","pulse","attack"]:
+		for action in ["dash","pulse","attack","cast","cycle","enter"]:
 			if input.get(action,false) and not previous.get(action,false):
 				queued[action]=true
 		stop -= dt
@@ -244,14 +290,29 @@ func step(dt: float, input: Dictionary) -> void:
 		input=input.merged(queued,true)
 		queued.clear()
 	time += dt
+	magic.tick(dt)
+	if input.get("cycle",false) and not previous.get("cycle",false):
+		magic.cycle(self)
+	if near_arch() and input.get("enter",false) and not previous.get("enter",false):
+		previous = input.duplicate()
+		messages.append(["arch"])
+		return
 	if index==2 and fmod(time+2.4,8.3)<dt:
 		sound("thunder",p.x+424,-5.5)
 	_step_fx(dt)
 	_step_surfaces(dt)
+	var was_ringing = ringing > 0
 	_move(dt,input)
+	var cast = false
+	if hp > 0 and flinch <= 0 and input.get("cast",false) and not previous.get("cast",false):
+		var ready = magic.cooldown <= 0
+		magic.cast(self)
+		cast = ready and magic.cooldown > 0
 	previous = input.duplicate()
 	if hp <= 0 or result != "":
 		return
+	if entrance and not revealed and entrance.opens(self,dt,cast,not was_ringing and ringing > 0):
+		_reveal()
 	_collect()
 	_step_hazards(dt)
 	if not boss.is_empty():
@@ -259,14 +320,14 @@ func step(dt: float, input: Dictionary) -> void:
 	for a in actors:
 		if a.hp > 0 and absf(a.p.x-p.x)<1210:
 			_think(a,dt)
-	if strike > 0 and strike <= CAST-0.064 and strike >= 0.092:
+	if striking():
 		_hit_test()
 	if ringing > 0.16:
 		_pulse()
 	_step_shots(dt)
 	actors = actors.filter(func(a): return a.hp > 0)
 	_resolve_locks()
-	if p.x >= width-152 and not arena and hp > 0 and p.y<=pads[road_count-1].y+25:
+	if p.x >= width-152 and not arena and not hidden_room and hp > 0 and p.y<=pads[road_count-1].y+25:
 		# The exit overlaps some final platforms' seals. Touching the gate
 		# while it is closed must not satisfy the route completion condition.
 		for g in locks:
@@ -303,7 +364,8 @@ func _resolve_locks():
 			spray(gate.p-Vector2(0,192),MINT,66,494,Vector2(0,-56),0.89)
 			wave(gate.p-Vector2(0,214),GOLD,242,0.67)
 			charge=mini(6,charge+1)
-			hp=mini(max_hp,hp+1)
+			if difficulty == 0:
+				hp=mini(max_hp,hp+1)
 		elif p.x>=gate.p.x-41:
 			p.x=gate.p.x-41
 			v.x=minf(v.x,0)
@@ -364,8 +426,8 @@ func _step_surfaces(dt: float) -> void:
 	for a in actors:
 		if not a.flying:
 			a.p += pads[a.pad].delta
-	if index in [6,10,26,30]:
-		chase = minf(width-1100, maxf(p.x-1650, chase+dt*[151,182,215][difficulty]))
+	if not hidden_room and index in [6,10,26,30]:
+		chase = minf(width-1100, maxf(p.x-1340, chase+dt*[185,235,271][difficulty]))
 		if p.x<chase+47 and inv <= 0:
 			_damage(chase,1)
 			chase = p.x - 380
@@ -397,7 +459,9 @@ func _move(dt: float, input: Dictionary) -> void:
 		_swing(dt,pressed,x)
 		return
 	var can_move = flinch<=0 and dash<=0
-	duck = (y>0.5 and x==0 and foot >= 0 and can_move and strike<=0)
+	# Commit to the starting stance through windup, impact and recovery.
+	if strike<=0:
+		duck = y>0.5 and x==0 and foot>=0 and can_move
 	if x!=0 and can_move and strike <= 0.22:
 		face = signf(x)
 	if can_move and input.get("dash",false) and not previous.get("dash",false) and dash_cd<=0 and (foot>=0 or air_dash):
@@ -447,6 +511,7 @@ func _move(dt: float, input: Dictionary) -> void:
 		aim = input.get("direction",Vector2(face if x!=0 or y==0 else 0.0,y))
 		aim_face = signf(aim.x) if aim.x!=0 else face
 		if aim.y>0 and foot>=0:
+			duck = x==0
 			aim=Vector2(aim_face,0)
 		aim=aim.normalized()
 		strike = CAST
@@ -458,7 +523,7 @@ func _move(dt: float, input: Dictionary) -> void:
 			after.append({"p":p,"face":dash_face,"age":0.0})
 			spray(center(),MINT,3,165,Vector2(-170*dash_face,0),0.29)
 	elif can_move:
-		var speed = x * RUN + (wind if foot<0 else 0.0)
+		var speed = 0.0 if duck else x * RUN + (wind if foot<0 else 0.0)
 		if foot>=0 and strike>0.12:
 			speed *= 0.71
 		if foot>=0 and ringing>=0.32:
@@ -509,9 +574,8 @@ func _move(dt: float, input: Dictionary) -> void:
 					_footfall(floor_pad,before)
 					spray(p,Color("b8cbbd"),2,80,Vector2(-48*face,-37),0.22)
 	if foot<0:
+		duck = false
 		touch_time = 0.0
-		if pressed and flinch<=0 and airborne>0.065 and dash<=0:
-			_try_ring(x)
 	if p.y > 1010:
 		_fall()
 
@@ -531,20 +595,30 @@ func _safe(f, x: float) -> bool:
 			return false
 	return true
 
-func _try_ring(x: float) -> void:
+func bell_angle(i: int) -> float:
+	return -angle*.53 if hook==i else 0.1*sin(time*2)
+
+func _whip_hits_bell(i: int) -> bool:
+	var cord = whip_points()
+	var loop = rings[i]+LOOP
+	for k in range(1,cord.size()):
+		var closest = Geometry2D.get_closest_point_to_segment(loop,cord[k-1],cord[k])
+		if closest.distance_to(loop)<=LOOP_RADIUS+2.5:
+			return true
+	var pose = Transform2D(bell_angle(i),rings[i])
+	return not Geometry2D.intersect_polyline_with_polygon(cord,pose*PackedVector2Array(BELL)).is_empty()
+
+func _try_ring() -> void:
 	for i in rings.size():
 		if i==hooked:
 			continue
 		var offset = p-rings[i]
-		var toward = -signf(offset.x)
-		if absf(offset.x)>250 or offset.y<116 or offset.length()>387 or offset.y>349:
-			continue
-		if toward*x<=0 and toward*v.x<60:
+		if offset.y<=0 or absf(offset.x)>REACH+40 or not _whip_hits_bell(i):
 			continue
 		hook = i
 		hooked = i
-		hook_dir = toward
-		length = clampf(offset.length(),224.0,360.0)
+		hook_dir = -signf(offset.x) if absf(offset.x)>LOOP_RADIUS else face
+		length = offset.length()
 		angle = atan2(offset.x,offset.y)
 		angular = hook_dir*maxf(485.0,absf(v.x))/length
 		strike = 0
@@ -577,6 +651,7 @@ func _fall() -> void:
 	if hp<=0:
 		return
 	hp -= 1
+	hurt_count += 1
 	sound("sink")
 	shake = 8
 	hurt = 0.65
@@ -621,12 +696,16 @@ func _fall() -> void:
 func _damage(source_x: float, amount: int = 1) -> void:
 	if inv>0 or hp<=0 or dash>0 or result!="" or (not boss.is_empty() and boss.hp<=0):
 		return
+	if magic.block(self):
+		return
 	hp -= amount
+	hurt_count += 1
 	hurt = 0.53
 	inv = [1.84,1.21,0.94][difficulty]
 	chain = 0
 	flinch = 0.168
 	strike = 0
+	duck = false
 	hook = -1
 	v = Vector2(205 if source_x < p.x else -205,-254)
 	foot = -1
@@ -648,6 +727,7 @@ func _collect() -> void:
 		if i.kind == "rest" and p.x>=i.p.x-58 and p.y<=i.p.y+32:
 			i.used = true
 			hp = max_hp
+			magic.mana = magic.capacity()
 			charge = maxi(charge,3)
 			_checkpoint(i.p,i.pad)
 			note("rested")
@@ -655,9 +735,21 @@ func _collect() -> void:
 			wave(i.p-Vector2(0,91),MINT,220,0.7)
 			spray(i.p-Vector2(0,91),MINT,38,267,Vector2(0,-120),0.68)
 			messages.append(["save"])
-		elif i.kind in ["letter","heart","ember","ash"] and d<68:
+		elif i.kind in ["letter","heart","ember","ash","font","echo"] and d<68:
 			i.used = true
 			match i.kind:
+				"echo":
+					magic.secrets |= 1 << secret_id
+					magic.mana = magic.capacity()
+					charge = 6
+					magic.feedback = "Echo recovered   ·   Mana and sparks full"
+					magic.feedback_time = 3.0
+					sound("letter")
+					wave(i.p, GOLD, 224, 0.84)
+					messages.append(["save"])
+				"font":
+					magic.award(self, 30, true)
+					wave(i.p, MINT, 224, 0.84)
 				"letter":
 					letters |= (1<<chapter)
 					if count_letters()%2==0:
@@ -668,7 +760,7 @@ func _collect() -> void:
 				"heart":
 					if hp == max_hp:
 						charge = mini(6,charge+2)
-					hp = mini(hp+3,max_hp)
+					hp = mini(hp + (3 if difficulty == 0 else 2), max_hp)
 					sound("heal")
 				_:
 					charge = mini(6,charge+1)
@@ -682,12 +774,38 @@ func _collect() -> void:
 func point_of(a) -> Vector2:
 	return a.p if a.flying else a.p - Vector2(0,a.ry)
 
+func striking() -> bool:
+	return strike <= CAST-0.064 and strike >= 0.092
+
 func reach() -> float:
 	var t = CAST-strike
 	return REACH*clampf((t-0.05)/0.062,0.0,1.0)*clampf((0.29-t)/0.082,0,1)
 
+# The active airborne lash has the same curve in physics and on screen.
+# The renderer connects its base to the animated wrist.
+func whip_points(hand: Vector2 = Vector2.ZERO) -> PackedVector2Array:
+	var u = CAST-strike
+	var extent = reach()
+	var origin = whip_origin()
+	var end = origin+aim*maxf(80,extent)
+	if foot<0 and striking():
+		hand = origin+aim*38
+		end = origin+aim*extent
+	elif u<0.055:
+		end = hand+Vector2(-83*aim_face,76)
+	var n = aim.orthogonal()*aim_face
+	var points = PackedVector2Array()
+	for k in 31:
+		var f = k/30.0
+		var bend = sin(f*PI)*sin(f*5.2-u*30.0)*(5+54*(1.0-extent/REACH))
+		points.append(hand.lerp(end,f)+n*bend)
+	return points
+
+func whip_origin() -> Vector2:
+	return p - Vector2(0,34 if duck else 70)
+
 func _in_line(where: Vector2, rx: float, ry: float) -> bool:
-	var from = center()-Vector2(0,13)
+	var from = whip_origin()
 	# Test both box axes and the normal to the cord segment.
 	var half = aim*reach()*0.5
 	var d = where-from-half
@@ -711,7 +829,7 @@ func _smite(a, amount: int, peal: bool, reflected: bool = false) -> void:
 		a.last = strike_id
 	a.hp -= amount
 	a.hit = 0.15
-	a.stun = 0.165 if a.kind!="knight" else 0.067
+	a.stun = maxf(a.stun, 0.165 if a.kind!="knight" else 0.067)
 	a.knock = aim.x * (195.0 if not peal else 320.0)
 	var point = point_of(a)
 	impact(point,a.hp<=0)
@@ -722,6 +840,7 @@ func _smite(a, amount: int, peal: bool, reflected: bool = false) -> void:
 		swing = 0.17
 	if a.hp<=0:
 		kills += 1
+		magic.award(self, 10)
 		ashes += 1
 		if not peal:
 			charge = mini(charge+1,6)
@@ -758,18 +877,20 @@ func _boss_hit(amount: int, peal: bool, reflected: bool = false) -> void:
 		stop = 0.107
 		kills += 1
 		ashes += 7
+		magic.award(self, 50)
 		sound("vanish")
 		spray(at,GOLD,104,640,Vector2(0,-205),1.42)
 		wave(at,MINT,590,1.27)
 
 func _shatter(i) -> void:
 	i.used = true
+	magic.recover(8)
 	charge = mini(6,charge+1)
 	ashes += 1
 	sound("glass",i.p.x)
 	spray(i.p,GOLD,26,314,Vector2(0,10),0.65)
 	wave(i.p,GOLD,88,0.28)
-	if hp<max_hp and ashes%3==0:
+	if difficulty == 0 and hp<max_hp and ashes%3==0:
 		hp += 1
 		sound("heal")
 
@@ -806,6 +927,9 @@ func _hit_test() -> void:
 			spray(s.p,MINT,16,295)
 			sound("link")
 			charge = mini(charge+1,6)
+
+	if foot<0 and flinch<=0 and dash<=0:
+		_try_ring()
 
 func _pulse() -> void:
 	var radius = minf(515,(0.63-ringing)*1390)
@@ -951,6 +1075,10 @@ func _step_shots(dt: float) -> void:
 			continue
 		s.age += dt
 		s.life -= dt
+		if s.kind == "wisp":
+			var goal = magic.target(self, s.p, 930)
+			if goal != Vector2.INF:
+				s.v = s.v.move_toward(s.p.direction_to(goal) * 810, 5900 * dt)
 		s.v.y += s.gravity*dt
 		s.p += s.v*dt
 		if s.kind=="bounce" and s.p.y>692 and s.v.y>0:
@@ -960,7 +1088,7 @@ func _step_shots(dt: float) -> void:
 			s.life = 0
 		if s.friendly:
 			for a in actors:
-				if a.hp>0 and s.p.distance_to(point_of(a))<a.rx+31:
+				if magic.vulnerable(a) and s.p.distance_to(point_of(a))<a.rx+31:
 					_smite(a,4,true,true)
 					s.life = 0
 					break

@@ -47,7 +47,7 @@ async function stages(browser,district) {
     await key(i%2?'F3':'Enter');
     await expectView(names[i]);
     await page.keyboard.down('ArrowRight');
-    await key('Space','x','c');await wait(190);
+    await key('Space','j','c');await wait(190);
     await page.keyboard.up('ArrowRight');
     await shot('stage-'+String(number+1).padStart(2,'0'));
     await key('Escape');await expectView(names[i]+' · Paused');

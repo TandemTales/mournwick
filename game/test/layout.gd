@@ -45,6 +45,19 @@ func run():
 	app.add_child(reader)
 	reader.armed=true
 	app.save.data=preload("res://code/profile.gd").DEFAULT.duplicate()
+	app.save.bindings.defaults()
+	app.save.options.hints=true
+	app.pad_mode=false
+	app._enter(0)
+	# The combat lesson overlaps the old entrance prompt's range.
+	app.game.p.x=600
+	await next_frame()
+	if not reader.words.any(func(item): return item[1]=="Stop and hold S + J to whip the hound"):
+		reader.problems["Missing J strike lesson"]=true
+	app.game.p=app.game.rune
+	await next_frame()
+	if not reader.words.any(func(item): return item[1]=="A  D     Move"):
+		reader.problems["Undiscovered room replaced the movement lesson"]=true
 	app._title()
 	await next_frame()
 	app.save.data.started=true
@@ -79,6 +92,29 @@ func run():
 	app._enter(3)
 	app._pause(true)
 	await next_frame()
+	for id in 24:
+		app._enter((id%8)*4 + id/8)
+		app._pause()
+		for i in app.game.magic.SPELLS.size()+1:
+			app._open("spellbook",i)
+			await next_frame()
+		app._set_state("play")
+		if id < 8:
+			app.game.magic.award(app.game,30,true)
+		else:
+			app.game.magic.secrets |= 1 << id
+		app.game.chain=5
+		app.game.combo=1
+		app.game.magic.feedback="Need 30 mana"
+		app.game.magic.feedback_time=1
+		await next_frame()
+		app._cross_arch()
+		app.game.p = app.game.pads[1].origin
+		await next_frame()
+		app._pause()
+		await next_frame()
+		app._open("spellbook")
+		await next_frame()
 	for i in 32:
 		app._enter(i)
 		app._pause()

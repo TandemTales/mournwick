@@ -4,7 +4,7 @@ var bindings=preload("res://code/bindings.gd").new()
 const PATH = "user://mournwick.cfg"
 const DEFAULT = {"started":false,"room":0,"rest":0,"unlocked":0,"letters":0,"difficulty":1,
 	"ashes":0,"defeats":0,"kills":0,"seconds":0.0,"finished":false,"best":0,"clear":0,
-	"vigil_time":0.0,"at_ending":false}
+	"vigil_time":0.0,"at_ending":false,"xp":0,"secrets":0,"spell":0}
 var data = DEFAULT.duplicate()
 var options = {"music":80,"fx":90,"ambience":70,"motion":true,"hints":true,"fullscreen":false,"auto_pause":true}
 var writable=true
@@ -51,6 +51,18 @@ func read_from_disk():
 	data.difficulty=clampi(data.difficulty,0,2)
 	data.letters=clampi(data.letters,0,255)
 	data["clear"]=clampi(data["clear"],0,255)
+	# Earlier builds counted all kills together. Credit the first victory
+	# over each warden at its higher rate without replaying any encounters.
+	if not cfg.has_section_key("journey","xp"):
+		data.xp = maxi(0, data.kills) * 10
+		for chapter in 8:
+			if data["clear"] & (1 << chapter):
+				data.xp += 40
+	data.xp = maxi(0, data.xp)
+	data.secrets = clampi(data.secrets, 0, 0xffffff)
+	var magic = preload("res://code/grimoire.gd").new()
+	magic.restore(data)
+	data.spell = magic.selected
 	for k in ["music","fx","ambience"]:
 		options[k]=clampi(options[k],0,100)
 

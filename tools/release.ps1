@@ -5,7 +5,7 @@ $base=(Get-Location).Path
 if ($Version -notmatch '^[0-9]{3}$') { throw "Expected a three-digit build" }
 $tag=(Select-String -Path 'game/code/main.gd' -Pattern '^const BUILD = "(\d+)"').Matches[0].Groups[1].Value
 if ($Version -ne $tag) { throw "Source and build numbers disagree." }
-$binary=Get-Item -LiteralPath "build/Mournwick-$Version.exe"
+$binary=Get-Item -LiteralPath "build/Mournwick.exe"
 if ($binary.VersionInfo.ProductName -ne 'Mournwick' -or $binary.VersionInfo.FilePrivatePart -ne [int]$Version) { throw 'Incorrect executable metadata' }
 $target=New-Item -ItemType Directory -Path "build/Windows-$Version" -Force
 Copy-Item -LiteralPath $binary.FullName -Destination (Join-Path $target 'Mournwick.exe')

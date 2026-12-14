@@ -11,7 +11,7 @@ if (-not (Test-Path -LiteralPath "$dir\windows_release_x86_64.exe")) {
 New-Item -ItemType Directory -Path build,qa\captures,qa\logs -Force | Out-Null
 $env:APPDATA=(Resolve-Path 'qa\profile').Path
 $env:LOCALAPPDATA=$env:APPDATA
-$target="Mournwick-$Version.exe"
+$target="Mournwick.exe"
 $log=Join-Path (Get-Location) "qa\logs\export-$Version.log"
 & $Godot --headless --path game --log-file $log --export-release "Windows Desktop" "../build/$target" | Out-Null
 if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath "build\$target")) { throw 'Export failed' }

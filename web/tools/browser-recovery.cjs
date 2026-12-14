@@ -39,7 +39,7 @@ const path=require('node:path');
   assert.equal(await page.title(),'The Salt Road · Mournwick');
   await lose(970);await view('The Salt Road · Paused');
   await shot('focus');
-  await key('ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowDown','Enter');await view('The Salt Road · Options');
+  await key('ArrowUp','ArrowUp','Enter');await view('The Salt Road · Options');
   await key('ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowDown','Enter');
   await key('Escape','Escape');await view('The Salt Road');
   await lose(900);assert.equal(await page.title(),'The Salt Road · Mournwick');

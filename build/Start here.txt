@@ -1,6 +1,6 @@
 MOURNWICK
 
-Open Mournwick.exe. If you have numbered builds, use the latest one.
+Open Mournwick.exe.
 Each Windows x64 build contains the whole game. No installation is needed.
 Close older versions before switching builds. They share a local save.
 
@@ -28,9 +28,12 @@ Esc or B goes back.
 CONTROLS                         KEYBOARD                  GAMEPAD
 Move and aim                     Arrows or WASD            Stick / D-pad
 Jump                             Space or Z                A
-Strike, hold to repeat           X or J                    X
+Strike, hold to repeat           J                         X
 Dash                             Shift, C or K             B / RB
 Peal                             V or L                    Y
+Cast spell                       F                         LB
+Next learned spell               Q                         Click right stick
+Enter or leave an arch           Up or W                   Stick / D-pad up
 Restart from a shrine            R                         View
 Pause                            Esc or P                  Menu
 Fullscreen                       F11 or Alt + Enter
@@ -51,12 +54,36 @@ the pause menu opens and explains why. Switch off Pause on focus loss
 in Options to keep playing in the background.
 
 Hold Jump for a high leap. At a wide gap under a hanging bell, run
-right, leap from the edge and KEEP HOLDING Jump to swing across.
+right and leap near the edge. Aim diagonally up and forward and press
+Strike as you rise. Your whip must hit the bell or its gold loop.
+Keep holding Jump through the swing for maximum distance.
 Release early for a short jump. Dash once in the air for more distance.
+
+Standing strikes pass over hounds and spiders. Stand still and hold Down + Strike
+to whip low, or jump and strike downward.
 
 You can aim in eight directions. Strike straight down in the air to
 bounce off a creature. Strike gold-ringed sparks to send them back.
 Break lanterns to gain sparks. Three sparks power a wide, protective peal.
+
+Open Pause > Spellbook for costs, spell effects and unlock requirements.
+Select a learned spell with Enter or A to equip it and resume.
+You start with Wicklight. Defeat enemies for XP to learn Mend at level 2,
+Glass Ward at level 4 and Starfall at level 7. Mana returns over time,
+from fallen enemies and lanterns, and at shrine bells.
+
+Each route hides a room. Look for clues in Chapter select. The first
+route in each district hides a font. The next two hide echoes that fill
+your mana and sparks once. Revisit a route and open the Spellbook to
+read the verse you found there.
+
+At long gaps without a hanging bell, hold Jump and dash near the top
+of your jump. Watch for crumbling landings. On Courier and Penitent,
+hearts restore two health and lanterns and seals no longer heal.
+
+Each restored font grants 30 XP and 3 extra maximum mana. The first
+and fourth fonts teach new spells. Leave through either arch or the pause menu.
+Reloading returns you to the normal route checkpoint.
 
 Pass a small shrine bell to heal and save. Strike gold bells to open
 their seals. Red seals open when all enemies bearing a red mark fall.

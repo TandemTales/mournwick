@@ -31,6 +31,8 @@ Invoke-MournwickCheck 'front_end' @()
 Invoke-MournwickCheck 'recovery' @()
 Invoke-MournwickCheck 'foley' @()
 Invoke-MournwickCheck 'inputs' @()
+Invoke-MournwickCheck 'spells' @()
+if ($Stages -eq 32) { Invoke-MournwickCheck 'hollows' @() }
 Invoke-MournwickCheck 'layout' @()
 if ($Stages -eq 32) { Invoke-MournwickCheck 'checkpoints' @("1") }
 if ($Stages -eq 32) { Invoke-MournwickCheck 'playthrough' @("1") }
